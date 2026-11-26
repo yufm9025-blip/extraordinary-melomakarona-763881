@@ -27,6 +27,10 @@
         .zoom-canvas-container:active {
             cursor: grabbing;
         }
+        /* 白板文字增亮對比模式（僅供檢視辨識，不影響匯出原圖） */
+        .contrast-boost {
+            filter: contrast(1.4) brightness(1.12);
+        }
         /* 隱藏數字輸入框預設上下箭頭，改用自訂 + / - 按鈕 */
         input[type=number]::-webkit-inner-spin-button,
         input[type=number]::-webkit-outer-spin-button {
@@ -106,30 +110,35 @@
                 </div>
             </div>
 
-            <!-- 步驟 2：照片改名預設名稱與 Tag 設定 -->
+            <!-- 步驟 2：單張照片改名預設名稱與可選 Tag 設定 -->
             <div class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
                 <div class="space-y-4">
                     <div class="flex items-center gap-2">
                         <span class="bg-blue-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">步驟 2</span>
-                        <h2 class="font-bold text-slate-800">照片改名預設名稱 ＆ Tag</h2>
+                        <h2 class="font-bold text-slate-800">單張照片改名 ＆ 可選 Tag</h2>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">預設名稱（用於 ZIP 照片改名）：</label>
-                        <input id="defaultBaseNameInput" type="text" value="工程相片" placeholder="例如：工程相片"
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">單張照片預設前綴（用於 ZIP 內照片，留空則不加）：</label>
+                        <input id="defaultBaseNameInput" type="text" value="工程相片" placeholder="留空則直接以 Tower_Floor_Flat 命名"
                             class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:border-blue-500 focus:outline-none font-medium">
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">選擇加入照片檔名的 Tag（Word 檔不顯示 Tag）：</label>
-                        <div class="grid grid-cols-3 gap-2" id="globalTagButtons">
-                            <button type="button" data-tag="內喉" class="tag-btn py-2 px-3 rounded-xl text-sm font-bold border-2 border-blue-600 bg-blue-600 text-white transition">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-semibold text-slate-600">Tag（可不選；僅用於 ZIP 照片名，Word 不顯示）：</label>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1.5" id="globalTagButtons">
+                            <button type="button" data-tag="" class="tag-btn py-2 px-2 rounded-xl text-xs font-bold border-2 border-blue-600 bg-blue-600 text-white transition">
+                                不選
+                            </button>
+                            <button type="button" data-tag="內喉" class="tag-btn py-2 px-2 rounded-xl text-xs font-bold border-2 border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">
                                 內喉
                             </button>
-                            <button type="button" data-tag="企身" class="tag-btn py-2 px-3 rounded-xl text-sm font-bold border-2 border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">
+                            <button type="button" data-tag="企身" class="tag-btn py-2 px-2 rounded-xl text-xs font-bold border-2 border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">
                                 企身
                             </button>
-                            <button type="button" data-tag="大喉" class="tag-btn py-2 px-3 rounded-xl text-sm font-bold border-2 border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">
+                            <button type="button" data-tag="大喉" class="tag-btn py-2 px-2 rounded-xl text-xs font-bold border-2 border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">
                                 大喉
                             </button>
                         </div>
@@ -137,40 +146,67 @@
                 </div>
 
                 <div class="mt-4 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
-                    <div class="text-slate-500">ZIP 照片改名格式預覽：</div>
-                    <div id="zipNamePreview" class="font-mono font-bold text-blue-700 break-all">工程相片_內喉_Tower1_12F_A-1.jpg</div>
+                    <div class="text-slate-500">ZIP 內單張照片改名預覽：</div>
+                    <div id="zipNamePreview" class="font-mono font-bold text-blue-700 break-all">工程相片_Tower1_12F_A-1.jpg</div>
                     <div class="text-slate-400 text-[11px]">* Word 內文只顯示 <span class="font-semibold text-slate-600">Tower1 12F A</span>（不含預設名、Tag 及編號）</div>
                 </div>
             </div>
 
-            <!-- 步驟 3：匯出設定與統計小總結 -->
+            <!-- 步驟 3：獨立輸出檔名、匯出設定與統計小總結 -->
             <div class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between space-y-3">
-                <div class="space-y-3">
+                <div class="space-y-2.5">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2">
                             <span class="bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">步驟 3</span>
-                            <h2 class="font-bold text-slate-800">排序、小總結 ＆ 匯出</h2>
+                            <h2 class="font-bold text-slate-800">輸出檔名、總結 ＆ 匯出</h2>
                         </div>
                         <span class="text-[11px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-md font-semibold border border-emerald-200">
-                            Floor小至大 ➔ A-Z ➔ 編號
+                            Podium➔TP➔樓層➔A-Z
                         </span>
+                    </div>
+
+                    <!-- 獨立設定輸出檔案名稱 -->
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-semibold text-slate-700">輸出檔案名稱（Word / ZIP 另外生成）：</label>
+                            <label class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 cursor-pointer select-none">
+                                <input id="appendDateCheckbox" type="checkbox" checked class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                <span>附加今日日期</span>
+                            </label>
+                        </div>
+                        <input id="outputFileNameInput" type="text" value="工程相片報告" placeholder="例如：工程查驗報告"
+                            class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:border-blue-500 focus:outline-none font-semibold">
+                        <div id="outputFilePreview" class="text-[11px] font-mono text-emerald-700 truncate">
+                            將輸出：Tower1_工程相片報告_20261126.docx
+                        </div>
                     </div>
 
                     <!-- 是否分開不同 Tower -->
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">輸出分檔方式（同時套用至 Word 與 ZIP）：</label>
-                        <select id="splitTowerModeSelect" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white font-semibold text-slate-700 focus:border-blue-500 focus:outline-none">
+                        <select id="splitTowerModeSelect" class="w-full px-3 py-1.5 text-sm rounded-xl border border-slate-300 bg-white font-semibold text-slate-700 focus:border-blue-500 focus:outline-none">
                             <option value="split" selected>🏢 分開不同 Tower 輸出（相同 Tower 放同一個檔案）</option>
                             <option value="single">📑 全部合併在同一個檔案輸出</option>
                         </select>
                     </div>
 
                     <!-- 匯出統計小總結 (顯示有多少個不同的單位和編號) -->
-                    <div id="exportSummaryBox" class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-700 space-y-1.5">
+                    <div id="exportSummaryBox" class="p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-700 space-y-1.5">
                         <div class="font-bold text-slate-800 flex items-center justify-between">
                             <span>📊 統計小總結（單位 ＆ 編號數）：</span>
                         </div>
                         <div id="exportSummaryText" class="text-slate-500">尚未載入照片</div>
+                    </div>
+
+                    <!-- 匯出進度條（處理大量照片時顯示） -->
+                    <div id="exportProgressWrap" class="hidden space-y-1">
+                        <div class="flex justify-between text-[11px] font-semibold text-blue-700">
+                            <span id="exportProgressLabel">正在處理照片...</span>
+                            <span id="exportProgressPct">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                            <div id="exportProgressBar" class="bg-blue-600 h-2 rounded-full transition-all duration-150" style="width: 0%"></div>
+                        </div>
                     </div>
                 </div>
 
@@ -189,41 +225,54 @@
 
         </div>
 
-        <!-- 主要工作區頂部：批次快速套用工具列 (套用 Floor / 套用 Tower) -->
-        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
-            <div class="flex flex-wrap items-center justify-between gap-4">
+        <!-- 主要工作區頂部：批次快速套用工具列 (套用 Floor含Podium/Transfer Plate、套用 Tower、檢視篩選與排序) -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2">
                     <span class="text-base">🛠️</span>
                     <div>
-                        <h3 class="font-bold text-slate-800 text-sm">主要工作區 — 批次快速套用工具</h3>
-                        <p class="text-xs text-slate-500">可一鍵將相同的 Floor 或 Tower 套用到目前所有照片，再逐張微調 Flat 單位</p>
+                        <h3 class="font-bold text-slate-800 text-sm">主要工作區 — 批次快速套用 ＆ 檢視整理</h3>
+                        <p class="text-xs text-slate-500">支援一鍵套用樓層（含 Podium / Transfer Plate），在 Flat 欄按 <kbd class="px-1 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px]">Enter</kbd> 可直接跳下一張</p>
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-4">
-                    <!-- 批次套用 Floor -->
-                    <div class="flex items-center gap-1.5 bg-indigo-50/80 border border-indigo-200 px-3 py-1.5 rounded-xl">
-                        <span class="text-xs font-bold text-indigo-900">批次 Floor：</span>
-                        <button type="button" id="batchFloorDecBtn" class="w-7 h-7 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 font-bold text-indigo-700 flex items-center justify-center">－</button>
-                        <input id="batchFloorInput" type="number" value="12" placeholder="樓層"
-                            class="w-16 text-center py-1 text-sm font-bold rounded-lg border border-indigo-300 bg-white focus:outline-none">
-                        <button type="button" id="batchFloorIncBtn" class="w-7 h-7 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 font-bold text-indigo-700 flex items-center justify-center">＋</button>
-                        <button type="button" id="applyBatchFloorBtn" class="ml-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition shadow-sm">
-                            套用 Floor 到全部
-                        </button>
-                    </div>
+                <!-- 漏填篩選與清單排序快捷 -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="filterUnfilledBtn" class="text-xs font-bold px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 transition flex items-center gap-1.5">
+                        <span>🔍 只看未填 Flat</span>
+                        <span id="unfilledCountBadge" class="bg-amber-600 text-white text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+                    </button>
+                    <button type="button" id="sortWorkspaceBtn" class="text-xs font-bold px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition">
+                        ⇅ 依輸出順序排列清單
+                    </button>
+                </div>
+            </div>
 
-                    <!-- 批次套用 Tower -->
-                    <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl">
-                        <span class="text-xs font-bold text-slate-700">批次 Tower：</span>
-                        <button type="button" id="batchTowerDecBtn" class="w-7 h-7 rounded-lg bg-white border border-slate-300 hover:bg-slate-200 font-bold text-slate-700 flex items-center justify-center">－</button>
-                        <input id="batchTowerInput" type="number" value="1" placeholder="座數"
-                            class="w-14 text-center py-1 text-sm font-bold rounded-lg border border-slate-300 bg-white focus:outline-none">
-                        <button type="button" id="batchTowerIncBtn" class="w-7 h-7 rounded-lg bg-white border border-slate-300 hover:bg-slate-200 font-bold text-slate-700 flex items-center justify-center">＋</button>
-                        <button type="button" id="applyBatchTowerBtn" class="ml-1 bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition shadow-sm">
-                            套用 Tower 到全部
-                        </button>
-                    </div>
+            <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100">
+                <!-- 批次套用 Floor (含 Podium / Transfer Plate 快速按鈕) -->
+                <div class="flex flex-wrap items-center gap-1.5 bg-indigo-50/80 border border-indigo-200 px-3 py-1.5 rounded-xl">
+                    <span class="text-xs font-bold text-indigo-900">批次 Floor：</span>
+                    <button type="button" id="batchFloorDecBtn" class="w-7 h-7 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 font-bold text-indigo-700 flex items-center justify-center">－</button>
+                    <input id="batchFloorInput" type="text" value="12" placeholder="樓層"
+                        class="w-28 text-center py-1 px-1.5 text-sm font-bold rounded-lg border border-indigo-300 bg-white focus:outline-none">
+                    <button type="button" id="batchFloorIncBtn" class="w-7 h-7 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 font-bold text-indigo-700 flex items-center justify-center">＋</button>
+                    <button type="button" id="batchFloorPodiumBtn" class="text-xs font-bold px-2 py-1 rounded-lg bg-white border border-indigo-300 text-indigo-700 hover:bg-indigo-100 transition">Podium</button>
+                    <button type="button" id="batchFloorTpBtn" class="text-xs font-bold px-2 py-1 rounded-lg bg-white border border-indigo-300 text-indigo-700 hover:bg-indigo-100 transition">Transfer Plate</button>
+                    <button type="button" id="applyBatchFloorBtn" class="ml-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition shadow-sm">
+                        套用 Floor 到全部
+                    </button>
+                </div>
+
+                <!-- 批次套用 Tower -->
+                <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl">
+                    <span class="text-xs font-bold text-slate-700">批次 Tower：</span>
+                    <button type="button" id="batchTowerDecBtn" class="w-7 h-7 rounded-lg bg-white border border-slate-300 hover:bg-slate-200 font-bold text-slate-700 flex items-center justify-center">－</button>
+                    <input id="batchTowerInput" type="number" value="1" placeholder="座數"
+                        class="w-14 text-center py-1 text-sm font-bold rounded-lg border border-slate-300 bg-white focus:outline-none">
+                    <button type="button" id="batchTowerIncBtn" class="w-7 h-7 rounded-lg bg-white border border-slate-300 hover:bg-slate-200 font-bold text-slate-700 flex items-center justify-center">＋</button>
+                    <button type="button" id="applyBatchTowerBtn" class="ml-1 bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition shadow-sm">
+                        套用 Tower 到全部
+                    </button>
                 </div>
             </div>
         </section>
@@ -248,8 +297,28 @@
         // 全域狀態管理
         // ==========================================
         let photoItems = [];
-        let selectedGlobalTag = '內喉';
+        let selectedGlobalTag = ''; // 預設「不選」Tag，使用者可依需要自由切換
+        let showOnlyUnfilled = false;
         let nextPhotoUid = 1;
+
+        // 單一全域拖曳狀態（避免每張照片各自綁定 window mousemove 造成記憶體累積與卡頓）
+        let activeDragState = null;
+        window.addEventListener('mousemove', (e) => {
+            if (!activeDragState) return;
+            const { item, rect } = activeDragState;
+            const dx = (e.clientX - activeDragState.lastX) / rect.width;
+            const dy = (e.clientY - activeDragState.lastY) / rect.height;
+            activeDragState.lastX = e.clientX;
+            activeDragState.lastY = e.clientY;
+
+            const zoom = item.zoom || 2.2;
+            item.centerX -= dx / zoom;
+            item.centerY -= dy / zoom;
+            renderCardCanvases(item);
+        });
+        window.addEventListener('mouseup', () => {
+            activeDragState = null;
+        });
 
         // DOM 元素參照
         const folderInput = document.getElementById('folderInput');
@@ -261,21 +330,36 @@
         const globalTagButtons = document.querySelectorAll('.tag-btn');
         const zipNamePreview = document.getElementById('zipNamePreview');
 
+        // 獨立輸出檔案名稱設定
+        const outputFileNameInput = document.getElementById('outputFileNameInput');
+        const appendDateCheckbox = document.getElementById('appendDateCheckbox');
+        const outputFilePreview = document.getElementById('outputFilePreview');
+
         const splitTowerModeSelect = document.getElementById('splitTowerModeSelect');
         const exportSummaryText = document.getElementById('exportSummaryText');
+        const exportProgressWrap = document.getElementById('exportProgressWrap');
+        const exportProgressLabel = document.getElementById('exportProgressLabel');
+        const exportProgressPct = document.getElementById('exportProgressPct');
+        const exportProgressBar = document.getElementById('exportProgressBar');
         const downloadWordBtn = document.getElementById('downloadWordBtn');
         const downloadZipBtn = document.getElementById('downloadZipBtn');
 
-        // 批次套用 Floor / Tower
+        // 批次套用 Floor / Tower 與清單控制
         const batchFloorInput = document.getElementById('batchFloorInput');
         const batchFloorDecBtn = document.getElementById('batchFloorDecBtn');
         const batchFloorIncBtn = document.getElementById('batchFloorIncBtn');
+        const batchFloorPodiumBtn = document.getElementById('batchFloorPodiumBtn');
+        const batchFloorTpBtn = document.getElementById('batchFloorTpBtn');
         const applyBatchFloorBtn = document.getElementById('applyBatchFloorBtn');
 
         const batchTowerInput = document.getElementById('batchTowerInput');
         const batchTowerDecBtn = document.getElementById('batchTowerDecBtn');
         const batchTowerIncBtn = document.getElementById('batchTowerIncBtn');
         const applyBatchTowerBtn = document.getElementById('applyBatchTowerBtn');
+
+        const filterUnfilledBtn = document.getElementById('filterUnfilledBtn');
+        const unfilledCountBadge = document.getElementById('unfilledCountBadge');
+        const sortWorkspaceBtn = document.getElementById('sortWorkspaceBtn');
 
         const emptyStateBox = document.getElementById('emptyStateBox');
         const photoListContainer = document.getElementById('photoListContainer');
@@ -312,10 +396,48 @@
             return `Tower${clean}`;
         }
 
+        /**
+         * 格式化 Floor 顯示名稱：
+         * - Podium / Transfer Plate 維持原專業樓層名稱，不附加 F
+         * - 數字樓層自動附加 F (例如 12 -> 12F)
+         */
         function formatFloorOutput(val) {
-            const clean = sanitizeSegment(val).replace(/\/?F$/i, '');
+            const raw = String(val || '').trim();
+            if (!raw) return '';
+            const normalized = raw.toLowerCase().replace(/[\s_-]+/g, ' ').trim();
+            if (normalized === 'podium' || normalized === 'pod') return 'Podium';
+            if (normalized === 'transfer plate' || normalized === 'transferplate' || normalized === 'tp') {
+                return 'Transfer Plate';
+            }
+            if (normalized === 'g' || normalized === 'gf' || normalized === 'g/f') return 'GF';
+            if (normalized === 'r' || normalized === 'rf' || normalized === 'r/f' || normalized === 'roof') return 'RF';
+
+            const clean = sanitizeSegment(raw).replace(/\/?F$/i, '');
             if (!clean) return '';
             return `${clean}F`;
+        }
+
+        /**
+         * 供檔案名稱使用的 Floor 格式（移除空格避免檔名斷裂，如 Transfer Plate -> TransferPlate）
+         */
+        function formatFloorForFilename(val) {
+            const formatted = formatFloorOutput(val);
+            return formatted.replace(/\s+/g, '');
+        }
+
+        /**
+         * 樓層垂直排序權重：地下室(B2, B1) < GF < Podium < Transfer Plate < 1F..NF < RF
+         */
+        function getFloorSortRank(val) {
+            const f = formatFloorOutput(val);
+            if (!f) return 999999;
+            if (f === 'GF') return 0;
+            if (f === 'Podium') return 0.2;
+            if (f === 'Transfer Plate') return 0.5;
+            if (f === 'RF') return 99999;
+            const basementMatch = f.match(/^B(\d+)F$/i);
+            if (basementMatch) return -parseInt(basementMatch[1], 10);
+            return parseNumberSmart(f, 999998);
         }
 
         function formatFlatOutput(val) {
@@ -323,9 +445,24 @@
             return clean.toUpperCase();
         }
 
+        function getTodayDateStamp() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}${m}${d}`;
+        }
+
         /**
-         * 嘗試從原檔案名稱自動解析 Tower, Floor, Flat
-         * 支援例如: "Tower1_12F_A.jpg", "T2-8F-FlatB.png", "工程_Tower3_15F_C-1.jpg"
+         * 取得獨立生成的輸出檔案基本名稱（Word / ZIP 共用，不含 Tag）
+         */
+        function getOutputFileBaseName() {
+            const customName = sanitizeSegment(outputFileNameInput.value) || '工程相片報告';
+            return appendDateCheckbox.checked ? `${customName}_${getTodayDateStamp()}` : customName;
+        }
+
+        /**
+         * 嘗試從原檔案名稱自動解析 Tower, Floor (含 Podium / Transfer Plate), Flat
          */
         function parseFilenameForFields(filename) {
             const base = filename.replace(/\.[^.]+$/, '');
@@ -339,20 +476,26 @@
                 tower = towerMatch[1];
             }
 
-            // 2. 解析 Floor (例如 12F, 12/F, Floor12, 12樓)
-            const floorMatch = base.match(/(?:^|[\s_\-])(\d+)\s*\/?F(?=$|[\s_\-])/i)
-                || base.match(/Floor[\s_-]*(\d+)/i)
-                || base.match(/(\d+)\s*樓/);
-            if (floorMatch) {
-                floor = floorMatch[1];
+            // 2. 解析 Floor (優先偵測 Transfer Plate / Podium，再偵測數字樓層)
+            if (/transfer[\s_-]*plate/i.test(base) || /(?:^|[\s_-])TP(?=$|[\s_-])/i.test(base)) {
+                floor = 'Transfer Plate';
+            } else if (/podium/i.test(base)) {
+                floor = 'Podium';
+            } else {
+                const floorMatch = base.match(/(?:^|[\s_\-])(\d+)\s*\/?F(?=$|[\s_\-])/i)
+                    || base.match(/Floor[\s_-]*(\d+)/i)
+                    || base.match(/(\d+)\s*樓/);
+                if (floorMatch) {
+                    floor = floorMatch[1];
+                }
             }
 
-            // 3. 解析 Flat (例如 FlatA, Flat_B, UnitC, 或在 12F_A / 12F-B 後方的單一字母)
+            // 3. 解析 Flat (例如 FlatA, Flat_B, UnitC, 或在樓層/Podium/TransferPlate後方的單一字母)
             const flatExplicit = base.match(/(?:Flat|Unit|Room)[\s_-]*([A-Z])/i);
             if (flatExplicit) {
                 flat = flatExplicit[1].toUpperCase();
             } else {
-                const afterFloor = base.match(/\d+\s*\/?F[\s_-]+([A-Z])(?=$|[\s_\-\d])/i);
+                const afterFloor = base.match(/(?:\d+\s*\/?F|Podium|Transfer[\s_-]*Plate)[\s_-]+([A-Z])(?=$|[\s_\-\d])/i);
                 if (afterFloor) {
                     flat = afterFloor[1].toUpperCase();
                 } else {
@@ -368,12 +511,11 @@
 
         /**
          * 當相同 (Tower, Floor, Flat) 出現多張照片時，自動計算「同Flat編號」 (1, 2, 3...)
-         * 若該 Flat 只有 1 張照片，則同Flat編號為 '1'（或可顯示 1，並在檔名上智慧處理）
          */
         function recalculateDuplicateFlatNumbers() {
             const counts = new Map();
             photoItems.forEach(item => {
-                const key = `${formatTowerOutput(item.tower)}_${formatFloorOutput(item.floor)}_${formatFlatOutput(item.flat)}`;
+                const key = `${formatTowerOutput(item.tower)}_${formatFloorForFilename(item.floor)}_${formatFlatOutput(item.flat)}`;
                 counts.set(key, (counts.get(key) || 0) + 1);
             });
 
@@ -385,13 +527,12 @@
                     item.totalSameFlat = 0;
                     return;
                 }
-                const key = `${formatTowerOutput(item.tower)}_${formatFloorOutput(item.floor)}_${flatClean}`;
+                const key = `${formatTowerOutput(item.tower)}_${formatFloorForFilename(item.floor)}_${flatClean}`;
                 const total = counts.get(key) || 1;
                 const currentIdx = (seen.get(key) || 0) + 1;
                 seen.set(key, currentIdx);
 
                 item.totalSameFlat = total;
-                // 若使用者未手動鎖定自訂編號，則自動填入流水編號 1, 2, 3...
                 if (!item.manualSeqOverride) {
                     item.flatSeq = String(currentIdx);
                 }
@@ -409,30 +550,33 @@
         }
 
         /**
-         * 產生單張照片在 ZIP 改名時的完整檔名（包含預設名稱、Tag、Tower、Floor、Flat 與同Flat編號）
+         * 產生單張照片在 ZIP 改名時的完整檔名（支援省略預設前綴或省略 Tag）
          */
         function getRenamedPhotoFilename(item) {
-            const baseName = sanitizeSegment(defaultBaseNameInput.value) || '工程相片';
+            const baseName = sanitizeSegment(defaultBaseNameInput.value);
             const tag = sanitizeSegment(selectedGlobalTag);
             const t = formatTowerOutput(item.tower);
-            const f = formatFloorOutput(item.floor);
+            const f = formatFloorForFilename(item.floor);
             const fl = formatFlatOutput(item.flat);
 
             let flatWithSeq = fl;
-            if (fl && item.flatSeq && (item.totalSameFlat > 1 || item.manualSeqOverride)) {
-                flatWithSeq = `${fl}-${item.flatSeq}`;
-            } else if (fl && item.flatSeq) {
+            if (fl && item.flatSeq) {
                 flatWithSeq = `${fl}-${item.flatSeq}`;
             }
 
             const parts = [baseName, tag, t, f, flatWithSeq].filter(Boolean);
-            return parts.join('_');
+            return parts.length > 0 ? parts.join('_') : `photo_${item.uid}`;
         }
 
         function updateGlobalPreview() {
-            const baseName = sanitizeSegment(defaultBaseNameInput.value) || '工程相片';
+            const baseName = sanitizeSegment(defaultBaseNameInput.value);
             const tag = sanitizeSegment(selectedGlobalTag);
-            zipNamePreview.textContent = `${baseName}_${tag}_Tower1_12F_A-1.jpg`;
+            const demoParts = [baseName, tag, 'Tower1', '12F', 'A-1'].filter(Boolean);
+            zipNamePreview.textContent = `${demoParts.join('_')}.jpg`;
+
+            const outBase = getOutputFileBaseName();
+            const prefix = splitTowerModeSelect.value === 'split' ? 'Tower1_' : '';
+            outputFilePreview.textContent = `將輸出：${prefix}${outBase}.docx / .zip`;
         }
 
         // ==========================================
@@ -574,12 +718,24 @@
         }
 
         // ==========================================
-        // 更新所有卡片的標籤與匯出小總結
+        // 更新所有卡片的標籤、未填提示與匯出小總結
         // ==========================================
         function refreshAllCardsAndSummary() {
             recalculateDuplicateFlatNumbers();
 
-            photoItems.forEach(item => {
+            let unfilledCount = 0;
+
+            photoItems.forEach((item, idx) => {
+                const flatClean = formatFlatOutput(item.flat);
+                const isUnfilled = !flatClean;
+                if (isUnfilled) unfilledCount++;
+
+                if (item.indexBadgeEl) {
+                    item.indexBadgeEl.textContent = `#${idx + 1}`;
+                }
+                if (item.unfilledTagEl) {
+                    item.unfilledTagEl.classList.toggle('hidden', !isUnfilled);
+                }
                 if (item.flatSeqInput && document.activeElement !== item.flatSeqInput) {
                     item.flatSeqInput.value = item.flatSeq || '';
                 }
@@ -589,16 +745,44 @@
                 if (item.zipPreviewEl) {
                     item.zipPreviewEl.textContent = `${getRenamedPhotoFilename(item)}${item.ext}`;
                 }
+
+                // 同步 Podium / Transfer Plate 快捷鈕高亮狀態
+                if (item.floorQuickBtns) {
+                    const fmtFloor = formatFloorOutput(item.floor);
+                    item.floorQuickBtns.forEach(btn => {
+                        const active = fmtFloor === btn.dataset.floor;
+                        btn.className = active
+                            ? 'floor-quick-btn flex-1 text-[11px] font-bold py-1 px-1.5 rounded-lg border border-indigo-600 bg-indigo-600 text-white transition'
+                            : 'floor-quick-btn flex-1 text-[11px] font-semibold py-1 px-1.5 rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-indigo-50 transition';
+                    });
+                }
+
+                // 同步 Flat A-H 快捷鈕高亮狀態
+                if (item.flatQuickBtns) {
+                    item.flatQuickBtns.forEach(btn => {
+                        const active = flatClean === btn.dataset.flat;
+                        btn.className = active
+                            ? 'flat-quick-btn text-[11px] font-bold py-0.5 rounded border border-blue-600 bg-blue-600 text-white transition'
+                            : 'flat-quick-btn text-[11px] font-semibold py-0.5 rounded border border-slate-200 bg-white text-slate-600 hover:bg-blue-50 transition';
+                    });
+                }
+
+                // 篩選模式：若開啟「只看未填 Flat」，隱藏已填完的卡片
+                if (item.cardEl) {
+                    item.cardEl.classList.toggle('hidden', showOnlyUnfilled && !isUnfilled);
+                }
             });
 
             loadedCountBadge.textContent = `${photoItems.length} 張`;
+            unfilledCountBadge.textContent = String(unfilledCount);
             emptyStateBox.classList.toggle('hidden', photoItems.length > 0);
+            updateGlobalPreview();
             updateExportSummary();
         }
 
         // ==========================================
         // 排序與分組邏輯
-        // (Floor 由小到大 ➔ 單位 Flat 由 A 到 Z ➔ 同單位編號由小到大)
+        // (Tower ➔ Floor[Podium/TP/1F..NF] ➔ 單位 Flat[A-Z] ➔ 同單位編號)
         // ==========================================
         function parseNumberSmart(val, fallback = 999999) {
             const m = String(val || '').match(/-?\d+(\.\d+)?/);
@@ -614,9 +798,9 @@
                 const tStrCmp = formatTowerOutput(a.tower).localeCompare(formatTowerOutput(b.tower), 'en', { numeric: true });
                 if (tStrCmp !== 0) return tStrCmp;
 
-                // 2. Floor 由小到大
-                const fA = parseNumberSmart(a.floor);
-                const fB = parseNumberSmart(b.floor);
+                // 2. Floor 由小到大 (GF < Podium < Transfer Plate < 1F < 2F ...)
+                const fA = getFloorSortRank(a.floor);
+                const fB = getFloorSortRank(b.floor);
                 if (fA !== fB) return fA - fB;
 
                 // 3. 單位 Flat 由 A 到 Z
@@ -710,6 +894,11 @@
             const card = document.createElement('div');
             card.className = 'bg-white rounded-2xl shadow-sm border border-slate-200 p-4 transition hover:border-blue-300';
             card.dataset.uid = item.uid;
+            item.cardEl = card;
+
+            const flatQuickButtonsHtml = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
+                .map(letter => `<button type="button" data-flat="${letter}" class="flat-quick-btn text-[11px] font-semibold py-0.5 rounded border border-slate-200 bg-white text-slate-600 hover:bg-blue-50 transition">${letter}</button>`)
+                .join('');
 
             card.innerHTML = `
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
@@ -739,11 +928,14 @@
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                             <div class="flex items-center gap-2">
                                 <span class="text-xs font-bold text-amber-400">🔍 白板局部放大區</span>
-                                <span class="text-[11px] text-slate-300">（滾輪縮放 / 按住左鍵上下左右拖曳）</span>
+                                <span class="text-[11px] text-slate-300 hidden sm:inline">（滾輪縮放 / 拖曳移動）</span>
                             </div>
                             <div class="flex items-center gap-1">
+                                <button type="button" class="contrast-toggle-btn bg-slate-800 hover:bg-slate-700 text-amber-200 text-[11px] font-bold px-2 py-1 rounded border border-slate-700 transition" title="增強白板字跡對比（不影響輸出原圖）">
+                                    ☀️ 增亮
+                                </button>
                                 <button type="button" class="zoom-out-btn bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-2 py-1 rounded border border-slate-700">－</button>
-                                <span class="zoom-badge text-xs font-mono font-bold text-amber-300 px-1.5">2.2x</span>
+                                <span class="zoom-badge text-xs font-mono font-bold text-amber-300 px-1">2.2x</span>
                                 <button type="button" class="zoom-in-btn bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-2 py-1 rounded border border-slate-700">＋</button>
                             </div>
                         </div>
@@ -752,13 +944,14 @@
                         </div>
                     </div>
 
-                    <!-- 右側：Tower / Floor / Flat / 同Flat編號 填寫與刪除區 (4 cols) -->
-                    <div class="lg:col-span-4 flex flex-col justify-between space-y-3 bg-slate-50/70 p-3.5 rounded-xl border border-slate-200">
+                    <!-- 右側：Tower / Floor(含Podium,Transfer Plate) / Flat / 同Flat編號 填寫與刪除區 (4 cols) -->
+                    <div class="lg:col-span-4 flex flex-col justify-between space-y-2.5 bg-slate-50/70 p-3.5 rounded-xl border border-slate-200">
                         <div class="flex items-center justify-between border-b border-slate-200 pb-2">
-                            <div class="flex items-center gap-2">
-                                <span class="bg-slate-800 text-white text-xs font-bold px-2.5 py-0.5 rounded-full">#${index + 1}</span>
-                                <button type="button" class="copy-prev-btn text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold px-2.5 py-1 rounded-lg border border-indigo-200 transition">
-                                    ↑ 複製上一張位置
+                            <div class="flex items-center gap-1.5">
+                                <span class="card-index-badge bg-slate-800 text-white text-xs font-bold px-2.5 py-0.5 rounded-full">#${index + 1}</span>
+                                <span class="unfilled-tag hidden bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold px-1.5 py-0.5 rounded-full">未填 Flat</span>
+                                <button type="button" class="copy-prev-btn text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold px-2 py-1 rounded-lg border border-indigo-200 transition">
+                                    ↑ 同上張
                                 </button>
                             </div>
                             <button type="button" class="delete-photo-btn text-xs bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white font-bold px-2.5 py-1 rounded-lg border border-rose-200 transition">
@@ -766,49 +959,56 @@
                             </button>
                         </div>
 
-                        <!-- Tower 與 Floor (附數字增減按鈕) -->
-                        <div class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">🏢 Tower <span class="text-[11px] font-normal text-slate-400">(自動加Tower)</span></label>
+                        <!-- Tower 與 Floor (附數字增減 + Podium / Transfer Plate 選項) -->
+                        <div class="grid grid-cols-12 gap-2.5 items-start">
+                            <div class="col-span-5">
+                                <label class="block text-xs font-bold text-slate-700 mb-1">🏢 Tower</label>
                                 <div class="flex items-center">
-                                    <button type="button" class="tower-dec-btn w-8 h-9 rounded-l-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700 flex items-center justify-center border border-r-0 border-slate-300">－</button>
+                                    <button type="button" class="tower-dec-btn w-7 h-9 rounded-l-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700 flex items-center justify-center border border-r-0 border-slate-300">－</button>
                                     <input type="number" class="tower-input w-full h-9 text-center font-bold text-sm border-y border-slate-300 focus:outline-none focus:border-blue-500 bg-white" value="${item.tower}" placeholder="1">
-                                    <button type="button" class="tower-inc-btn w-8 h-9 rounded-r-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700 flex items-center justify-center border border-l-0 border-slate-300">＋</button>
+                                    <button type="button" class="tower-inc-btn w-7 h-9 rounded-r-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700 flex items-center justify-center border border-l-0 border-slate-300">＋</button>
                                 </div>
                             </div>
 
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">🪜 Floor <span class="text-[11px] font-normal text-slate-400">(自動加F)</span></label>
+                            <div class="col-span-7">
+                                <label class="block text-xs font-bold text-slate-700 mb-1">🪜 Floor <span class="text-[10px] font-normal text-slate-400">(數字自動加F)</span></label>
                                 <div class="flex items-center">
-                                    <button type="button" class="floor-dec-btn w-8 h-9 rounded-l-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700 flex items-center justify-center border border-r-0 border-slate-300">－</button>
-                                    <input type="number" class="floor-input w-full h-9 text-center font-bold text-sm border-y border-slate-300 focus:outline-none focus:border-blue-500 bg-white" value="${item.floor}" placeholder="12">
-                                    <button type="button" class="floor-inc-btn w-8 h-9 rounded-r-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700 flex items-center justify-center border border-l-0 border-slate-300">＋</button>
+                                    <button type="button" class="floor-dec-btn w-7 h-9 rounded-l-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700 flex items-center justify-center border border-r-0 border-slate-300">－</button>
+                                    <input type="text" class="floor-input w-full h-9 px-1 text-center font-bold text-xs sm:text-sm border-y border-slate-300 focus:outline-none focus:border-blue-500 bg-white" value="${item.floor}" placeholder="12 / Podium">
+                                    <button type="button" class="floor-inc-btn w-7 h-9 rounded-r-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700 flex items-center justify-center border border-l-0 border-slate-300">＋</button>
+                                </div>
+                                <div class="flex items-center gap-1 mt-1.5">
+                                    <button type="button" data-floor="Podium" class="floor-quick-btn flex-1 text-[11px] font-semibold py-1 px-1.5 rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-indigo-50 transition">Podium</button>
+                                    <button type="button" data-floor="Transfer Plate" class="floor-quick-btn flex-1 text-[11px] font-semibold py-1 px-1.5 rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-indigo-50 transition">Transfer Plate</button>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Flat 與 同Flat自動編號 -->
-                        <div class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">🚪 Flat 單位 <span class="text-[11px] font-normal text-slate-400">(A~Z)</span></label>
-                                <input type="text" class="flat-input w-full h-9 px-3 text-center font-bold text-sm rounded-xl border border-slate-300 focus:outline-none focus:border-blue-500 uppercase bg-white" value="${item.flat}" placeholder="例如 A">
+                        <!-- Flat (附 A-H 快捷鍵) 與 同Flat自動編號 -->
+                        <div class="grid grid-cols-12 gap-2.5 items-start">
+                            <div class="col-span-8">
+                                <label class="block text-xs font-bold text-slate-700 mb-1">🚪 Flat 單位 <span class="text-[10px] font-normal text-slate-400">(Enter跳下張)</span></label>
+                                <input type="text" class="flat-input w-full h-9 px-3 text-center font-bold text-sm rounded-xl border border-slate-300 focus:outline-none focus:border-blue-500 uppercase bg-white" value="${item.flat}" placeholder="點選下方或直接輸入">
+                                <div class="grid grid-cols-8 gap-1 mt-1.5">
+                                    ${flatQuickButtonsHtml}
+                                </div>
                             </div>
 
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">🔢 同Flat編號 <span class="text-[11px] font-normal text-slate-400">(自動編號)</span></label>
-                                <input type="text" class="flat-seq-input w-full h-9 px-3 text-center font-bold text-sm rounded-xl border border-slate-300 bg-amber-50/60 text-amber-900 focus:outline-none focus:border-amber-500" value="${item.flatSeq || ''}" placeholder="自動">
+                            <div class="col-span-4">
+                                <label class="block text-xs font-bold text-slate-700 mb-1">🔢 編號</label>
+                                <input type="text" class="flat-seq-input w-full h-9 px-2 text-center font-bold text-sm rounded-xl border border-slate-300 bg-amber-50/60 text-amber-900 focus:outline-none focus:border-amber-500" value="${item.flatSeq || ''}" placeholder="自動">
                             </div>
                         </div>
 
                         <!-- 即時輸出預覽 -->
-                        <div class="p-2.5 bg-white rounded-xl border border-slate-200 text-xs space-y-1">
+                        <div class="p-2 bg-white rounded-xl border border-slate-200 text-xs space-y-0.5">
                             <div class="flex items-center justify-between">
                                 <span class="text-slate-400">Word 顯示：</span>
                                 <span class="word-preview-label font-bold text-emerald-700"></span>
                             </div>
                             <div class="flex items-center justify-between">
                                 <span class="text-slate-400">ZIP 檔名：</span>
-                                <span class="zip-preview-label font-mono font-semibold text-blue-700 truncate max-w-[200px]"></span>
+                                <span class="zip-preview-label font-mono font-semibold text-blue-700 truncate max-w-[195px]"></span>
                             </div>
                         </div>
                     </div>
@@ -820,13 +1020,18 @@
             item.overviewCanvas = card.querySelector('.overview-canvas');
             item.zoomCanvas = card.querySelector('.zoom-canvas');
             item.zoomBadgeEl = card.querySelector('.zoom-badge');
+            item.indexBadgeEl = card.querySelector('.card-index-badge');
+            item.unfilledTagEl = card.querySelector('.unfilled-tag');
             item.wordPreviewEl = card.querySelector('.word-preview-label');
             item.zipPreviewEl = card.querySelector('.zip-preview-label');
+            item.floorQuickBtns = card.querySelectorAll('.floor-quick-btn');
+            item.flatQuickBtns = card.querySelectorAll('.flat-quick-btn');
 
             const towerInput = card.querySelector('.tower-input');
             const floorInput = card.querySelector('.floor-input');
             const flatInput = card.querySelector('.flat-input');
             const flatSeqInput = card.querySelector('.flat-seq-input');
+            const contrastBtn = card.querySelector('.contrast-toggle-btn');
             item.towerInput = towerInput;
             item.floorInput = floorInput;
             item.flatInput = flatInput;
@@ -859,6 +1064,15 @@
                 renderCardCanvases(item);
             });
 
+            // 3.5 白板字跡增亮對比切換
+            contrastBtn.addEventListener('click', () => {
+                item.contrastBoost = !item.contrastBoost;
+                item.zoomCanvas.classList.toggle('contrast-boost', item.contrastBoost);
+                contrastBtn.className = item.contrastBoost
+                    ? 'contrast-toggle-btn bg-amber-400 text-slate-900 text-[11px] font-bold px-2 py-1 rounded border border-amber-300 transition'
+                    : 'contrast-toggle-btn bg-slate-800 hover:bg-slate-700 text-amber-200 text-[11px] font-bold px-2 py-1 rounded border border-slate-700 transition';
+            });
+
             // 4. 放大鏡按鈕縮放
             card.querySelector('.zoom-in-btn').addEventListener('click', () => {
                 item.zoom = Math.min(8.0, (item.zoom || 2.2) + 0.4);
@@ -877,46 +1091,42 @@
                 renderCardCanvases(item);
             }, { passive: false });
 
-            // 6. 滑鼠左鍵按住上下左右拖曳移動視野 (亦支援觸控拖曳)
-            let isDragging = false;
-            let lastX = 0, lastY = 0;
-
-            const startDrag = (clientX, clientY) => {
-                isDragging = true;
-                lastX = clientX;
-                lastY = clientY;
-            };
-            const moveDrag = (clientX, clientY) => {
-                if (!isDragging) return;
-                const rect = item.zoomCanvas.getBoundingClientRect();
-                const dx = (clientX - lastX) / rect.width;
-                const dy = (clientY - lastY) / rect.height;
-                lastX = clientX;
-                lastY = clientY;
-
-                const zoom = item.zoom || 2.2;
-                item.centerX -= dx / zoom;
-                item.centerY -= dy / zoom;
-                renderCardCanvases(item);
-            };
-            const endDrag = () => { isDragging = false; };
-
+            // 6. 滑鼠左鍵按住拖曳（使用單一全域拖曳狀態避免記憶體洩漏）與觸控拖曳
             item.zoomCanvas.addEventListener('mousedown', (e) => {
-                if (e.button === 0) startDrag(e.clientX, e.clientY);
+                if (e.button === 0) {
+                    activeDragState = {
+                        item,
+                        rect: item.zoomCanvas.getBoundingClientRect(),
+                        lastX: e.clientX,
+                        lastY: e.clientY
+                    };
+                }
             });
-            window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
-            window.addEventListener('mouseup', endDrag);
 
+            let touchDrag = null;
             item.zoomCanvas.addEventListener('touchstart', (e) => {
-                if (e.touches.length === 1) startDrag(e.touches[0].clientX, e.touches[0].clientY);
+                if (e.touches.length === 1) {
+                    touchDrag = {
+                        rect: item.zoomCanvas.getBoundingClientRect(),
+                        lastX: e.touches[0].clientX,
+                        lastY: e.touches[0].clientY
+                    };
+                }
             }, { passive: true });
             item.zoomCanvas.addEventListener('touchmove', (e) => {
-                if (e.touches.length === 1) {
+                if (touchDrag && e.touches.length === 1) {
                     e.preventDefault();
-                    moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+                    const dx = (e.touches[0].clientX - touchDrag.lastX) / touchDrag.rect.width;
+                    const dy = (e.touches[0].clientY - touchDrag.lastY) / touchDrag.rect.height;
+                    touchDrag.lastX = e.touches[0].clientX;
+                    touchDrag.lastY = e.touches[0].clientY;
+                    const zoom = item.zoom || 2.2;
+                    item.centerX -= dx / zoom;
+                    item.centerY -= dy / zoom;
+                    renderCardCanvases(item);
                 }
             }, { passive: false });
-            item.zoomCanvas.addEventListener('touchend', endDrag);
+            item.zoomCanvas.addEventListener('touchend', () => { touchDrag = null; });
 
             // 7. Tower 數字輸入與增減按鈕
             towerInput.addEventListener('input', () => {
@@ -936,29 +1146,57 @@
                 refreshAllCardsAndSummary();
             });
 
-            // 8. Floor 數字輸入與增減按鈕
+            // 8. Floor 數字/特殊樓層輸入、增減按鈕與 Podium / Transfer Plate 快速選項
             floorInput.addEventListener('input', () => {
                 item.floor = floorInput.value.trim();
                 refreshAllCardsAndSummary();
             });
             card.querySelector('.floor-dec-btn').addEventListener('click', () => {
-                const cur = parseInt(floorInput.value || '1', 10) || 1;
-                floorInput.value = Math.max(1, cur - 1);
+                const parsed = parseInt(floorInput.value, 10);
+                floorInput.value = Number.isNaN(parsed) ? '1' : String(Math.max(1, parsed - 1));
                 item.floor = floorInput.value;
                 refreshAllCardsAndSummary();
             });
             card.querySelector('.floor-inc-btn').addEventListener('click', () => {
-                const cur = parseInt(floorInput.value || '0', 10) || 0;
-                floorInput.value = cur + 1;
+                const parsed = parseInt(floorInput.value, 10);
+                floorInput.value = Number.isNaN(parsed) ? '1' : String(parsed + 1);
                 item.floor = floorInput.value;
                 refreshAllCardsAndSummary();
             });
+            item.floorQuickBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    item.floor = btn.dataset.floor;
+                    floorInput.value = item.floor;
+                    refreshAllCardsAndSummary();
+                });
+            });
 
-            // 9. Flat 與 同Flat編號 輸入
+            // 9. Flat 輸入、A-H 快捷按鈕、Enter 跳下一張與同Flat編號
             flatInput.addEventListener('input', () => {
                 item.flat = flatInput.value.trim().toUpperCase();
                 item.manualSeqOverride = false;
                 refreshAllCardsAndSummary();
+            });
+            flatInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const curIdx = photoItems.findIndex(p => p.uid === item.uid);
+                    const step = e.shiftKey ? -1 : 1;
+                    const nextItem = photoItems[curIdx + step];
+                    if (nextItem && nextItem.flatInput) {
+                        nextItem.flatInput.focus();
+                        nextItem.flatInput.select();
+                        nextItem.cardEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }
+            });
+            item.flatQuickBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    item.flat = btn.dataset.flat;
+                    flatInput.value = item.flat;
+                    item.manualSeqOverride = false;
+                    refreshAllCardsAndSummary();
+                });
             });
             flatSeqInput.addEventListener('input', () => {
                 item.flatSeq = flatSeqInput.value.trim();
@@ -982,13 +1220,15 @@
                 floorInput.value = item.floor;
                 flatInput.value = item.flat;
                 refreshAllCardsAndSummary();
-                showToast(`已複製上一張位置：Tower${item.tower} ${item.floor}F ${item.flat}`);
+                showToast(`已複製上一張位置：${getWordPhotoLabel(item)}`);
             });
 
-            // 11. 獨立刪除此張照片
+            // 11. 獨立刪除此張照片（僅移除單張 DOM 節點並釋放記憶體，零卡頓不跳捲軸）
             card.querySelector('.delete-photo-btn').addEventListener('click', () => {
+                if (item.objectUrl) URL.revokeObjectURL(item.objectUrl);
                 photoItems = photoItems.filter(p => p.uid !== item.uid);
-                renderFullPhotoList();
+                card.remove();
+                refreshAllCardsAndSummary();
                 showToast(`已刪除照片：${item.originalName}`, '🗑️');
             });
 
@@ -1007,7 +1247,7 @@
         }
 
         // ==========================================
-        // 讀取檔案與產生測試工程照片
+        // 讀取檔案（改用 ObjectURL 降低大量高畫質照片記憶體佔用）
         // ==========================================
         async function handleSelectedFiles(fileList) {
             const validFiles = Array.from(fileList).filter(f => f.type.startsWith('image/') || /\.(jpg|jpeg|png|webp|bmp)$/i.test(f.name));
@@ -1019,30 +1259,36 @@
             // 依原檔名自然排序
             validFiles.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
 
-            for (const file of validFiles) {
-                const dataUrl = await new Promise((resolve) => {
-                    const reader = new FileReader();
-                    reader.onload = (e) => resolve(e.target.result);
-                    reader.readAsDataURL(file);
-                });
+            const fragment = document.createDocumentFragment();
+            const startIndex = photoItems.length;
 
-                const img = await new Promise((resolve) => {
+            for (const file of validFiles) {
+                const objectUrl = URL.createObjectURL(file);
+                const img = await new Promise((resolve, reject) => {
                     const image = new Image();
                     image.onload = () => resolve(image);
-                    image.src = dataUrl;
-                });
+                    image.onerror = () => reject(new Error('圖片載入失敗'));
+                    image.src = objectUrl;
+                }).catch(() => null);
+
+                if (!img) {
+                    URL.revokeObjectURL(objectUrl);
+                    continue;
+                }
 
                 const extMatch = file.name.match(/(\.[^.]+)$/);
                 const ext = extMatch ? extMatch[1].toLowerCase() : '.jpg';
                 const parsed = parseFilenameForFields(file.name);
                 const wb = detectWhiteboardRegion(img);
 
-                photoItems.push({
+                const newItem = {
                     uid: nextPhotoUid++,
                     originalName: file.name,
                     ext,
+                    objectUrl,
                     imgElement: img,
                     rotation: 0,
+                    contrastBoost: false,
                     centerX: wb.centerX,
                     centerY: wb.centerY,
                     zoom: wb.zoom,
@@ -1051,11 +1297,16 @@
                     flat: parsed.flat,
                     flatSeq: '1',
                     manualSeqOverride: false
-                });
+                };
+
+                photoItems.push(newItem);
+                const card = createPhotoCard(newItem, photoItems.length - 1);
+                fragment.appendChild(card);
             }
 
-            renderFullPhotoList();
-            showToast(`成功載入 ${validFiles.length} 張照片，已自動解析檔名與白板位置！`);
+            photoListContainer.appendChild(fragment);
+            refreshAllCardsAndSummary();
+            showToast(`成功載入 ${photoItems.length - startIndex} 張照片，已自動解析檔名與白板位置！`);
         }
 
         folderInput.addEventListener('change', (e) => {
@@ -1069,41 +1320,86 @@
         });
 
         clearAllBtn.addEventListener('click', () => {
+            photoItems.forEach(item => {
+                if (item.objectUrl) URL.revokeObjectURL(item.objectUrl);
+            });
             photoItems = [];
+            showOnlyUnfilled = false;
+            filterUnfilledBtn.classList.remove('ring-2', 'ring-amber-500', 'bg-amber-200');
             renderFullPhotoList();
             showToast('已清空所有照片', '🗑️');
         });
 
         // ==========================================
-        // 全域預設名稱、Tag 切換與批次套用 Floor / Tower
+        // 全域預設名稱、可選 Tag 切換、獨立輸出檔名與批次套用
         // ==========================================
         defaultBaseNameInput.addEventListener('input', () => {
             updateGlobalPreview();
             refreshAllCardsAndSummary();
         });
 
+        outputFileNameInput.addEventListener('input', updateGlobalPreview);
+        appendDateCheckbox.addEventListener('change', updateGlobalPreview);
+
+        function refreshTagButtonStyles() {
+            globalTagButtons.forEach(b => {
+                const active = b.dataset.tag === selectedGlobalTag;
+                b.className = active
+                    ? 'tag-btn py-2 px-2 rounded-xl text-xs font-bold border-2 border-blue-600 bg-blue-600 text-white transition'
+                    : 'tag-btn py-2 px-2 rounded-xl text-xs font-bold border-2 border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition';
+            });
+        }
+
         globalTagButtons.forEach(btn => {
             btn.addEventListener('click', () => {
-                selectedGlobalTag = btn.dataset.tag;
-                globalTagButtons.forEach(b => {
-                    const active = b.dataset.tag === selectedGlobalTag;
-                    b.className = active
-                        ? 'tag-btn py-2 px-3 rounded-xl text-sm font-bold border-2 border-blue-600 bg-blue-600 text-white transition'
-                        : 'tag-btn py-2 px-3 rounded-xl text-sm font-bold border-2 border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition';
-                });
+                // 支援點擊已選取的 Tag 再次取消（回到「不選」狀態）
+                const clickedTag = btn.dataset.tag;
+                selectedGlobalTag = (clickedTag && selectedGlobalTag === clickedTag) ? '' : clickedTag;
+                refreshTagButtonStyles();
                 updateGlobalPreview();
                 refreshAllCardsAndSummary();
             });
         });
 
-        splitTowerModeSelect.addEventListener('change', updateExportSummary);
+        splitTowerModeSelect.addEventListener('change', () => {
+            updateGlobalPreview();
+            updateExportSummary();
+        });
 
-        // 批次 Floor 增減與一鍵套用
+        // 只看未填 Flat 切換
+        filterUnfilledBtn.addEventListener('click', () => {
+            showOnlyUnfilled = !showOnlyUnfilled;
+            filterUnfilledBtn.classList.toggle('ring-2', showOnlyUnfilled);
+            filterUnfilledBtn.classList.toggle('ring-amber-500', showOnlyUnfilled);
+            filterUnfilledBtn.classList.toggle('bg-amber-200', showOnlyUnfilled);
+            refreshAllCardsAndSummary();
+        });
+
+        // 依最終輸出順序重排工作區清單
+        sortWorkspaceBtn.addEventListener('click', () => {
+            if (photoItems.length <= 1) return;
+            photoItems = sortPhotoItemsList(photoItems);
+            photoItems.forEach(item => {
+                if (item.cardEl) photoListContainer.appendChild(item.cardEl);
+            });
+            refreshAllCardsAndSummary();
+            showToast('已依 Tower ➔ Floor ➔ Flat ➔ 編號 重新排列工作區清單！');
+        });
+
+        // 批次 Floor 增減、Podium / Transfer Plate 快捷與一鍵套用
         batchFloorDecBtn.addEventListener('click', () => {
-            batchFloorInput.value = Math.max(1, (parseInt(batchFloorInput.value || '1', 10) || 1) - 1);
+            const parsed = parseInt(batchFloorInput.value, 10);
+            batchFloorInput.value = Number.isNaN(parsed) ? '1' : String(Math.max(1, parsed - 1));
         });
         batchFloorIncBtn.addEventListener('click', () => {
-            batchFloorInput.value = (parseInt(batchFloorInput.value || '0', 10) || 0) + 1;
+            const parsed = parseInt(batchFloorInput.value, 10);
+            batchFloorInput.value = Number.isNaN(parsed) ? '1' : String(parsed + 1);
+        });
+        batchFloorPodiumBtn.addEventListener('click', () => {
+            batchFloorInput.value = 'Podium';
+        });
+        batchFloorTpBtn.addEventListener('click', () => {
+            batchFloorInput.value = 'Transfer Plate';
         });
         applyBatchFloorBtn.addEventListener('click', () => {
             if (photoItems.length === 0) {
@@ -1116,7 +1412,7 @@
                 if (item.floorInput) item.floorInput.value = targetFloor;
             });
             refreshAllCardsAndSummary();
-            showToast(`已將全部 ${photoItems.length} 張照片套用為 ${targetFloor}F！`);
+            showToast(`已將全部 ${photoItems.length} 張照片套用為 ${formatFloorOutput(targetFloor) || targetFloor}！`);
         });
 
         // 批次 Tower 增減與一鍵套用
@@ -1139,6 +1435,21 @@
             refreshAllCardsAndSummary();
             showToast(`已將全部 ${photoItems.length} 張照片套用為 Tower${targetTower}！`);
         });
+
+        // ==========================================
+        // 匯出進度條控制與非同步讓出主執行緒（避免大批量匯出卡住畫面）
+        // ==========================================
+        function setExportProgress(visible, label = '', current = 0, total = 1) {
+            exportProgressWrap.classList.toggle('hidden', !visible);
+            if (visible) {
+                const pct = Math.min(100, Math.round((current / Math.max(1, total)) * 100));
+                exportProgressLabel.textContent = label;
+                exportProgressPct.textContent = `${pct}%`;
+                exportProgressBar.style.width = `${pct}%`;
+            }
+        }
+
+        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
         // ==========================================
         // 匯出圖片壓縮與轉正輔助 (大幅提升 Word 匯出速度)
@@ -1182,7 +1493,7 @@
         // ==========================================
         // 匯出 Word (.docx)：每頁只輸出一張圖片跟名稱（只顯示 Tower, Floor, Flat，不含 Tag）
         // ==========================================
-        async function buildSingleWordBlob(itemsForDoc) {
+        async function buildSingleWordBlob(itemsForDoc, onItemDone) {
             const docxLib = window.docx;
             const { Document, Packer, Paragraph, TextRun, ImageRun, AlignmentType } = docxLib;
 
@@ -1226,6 +1537,9 @@
                         ]
                     })
                 );
+
+                if (onItemDone) onItemDone();
+                if (i % 4 === 3) await sleep(0); // 適時讓出主執行緒保持進度條流暢
             }
 
             const doc = new Document({
@@ -1247,53 +1561,67 @@
 
             const originalText = downloadWordBtn.innerHTML;
             downloadWordBtn.disabled = true;
+            downloadZipBtn.disabled = true;
             downloadWordBtn.innerHTML = '<span>⏳ 正在產生 Word...</span>';
 
             try {
-                const { splitMode, groups } = getGroupedItemsForExport();
-                // 匯出 Word 時不需要把 Tag 寫在檔案名字或標題上
-                const baseDocName = sanitizeSegment(defaultBaseNameInput.value) || '工程相片';
+                const { sorted, splitMode, groups } = getGroupedItemsForExport();
+                // 使用獨立的輸出檔案名稱（不含 Tag）
+                const outputBase = getOutputFileBaseName();
+                let processed = 0;
+                const total = sorted.length;
+                setExportProgress(true, `正在編排 Word (0 / ${total})...`, 0, total);
 
                 if (splitMode === 'split' && groups.size > 1) {
-                    // 若有多個不同 Tower，直接分別下載各自的 Word 檔
                     for (const [towerKey, group] of groups.entries()) {
-                        const blob = await buildSingleWordBlob(group.items);
-                        saveAs(blob, `${towerKey}_${baseDocName}.docx`);
+                        const blob = await buildSingleWordBlob(group.items, () => {
+                            processed++;
+                            setExportProgress(true, `正在編排 ${towerKey} (${processed} / ${total})...`, processed, total);
+                        });
+                        saveAs(blob, `${towerKey}_${outputBase}.docx`);
+                        await sleep(250); // 間隔下載，防止瀏覽器阻擋連續多檔下載
                     }
                     showToast(`已依不同 Tower 分開匯出 ${groups.size} 個 Word 檔案！`);
                 } else {
                     const firstGroup = Array.from(groups.values())[0];
-                    const blob = await buildSingleWordBlob(firstGroup.items);
+                    const blob = await buildSingleWordBlob(firstGroup.items, () => {
+                        processed++;
+                        setExportProgress(true, `正在編排 Word (${processed} / ${total})...`, processed, total);
+                    });
                     const filePrefix = splitMode === 'split' ? `${firstGroup.towerLabel}_` : '';
-                    saveAs(blob, `${filePrefix}${baseDocName}.docx`);
+                    saveAs(blob, `${filePrefix}${outputBase}.docx`);
                     showToast('Word 檔案匯出完成！');
                 }
             } catch (err) {
                 console.error(err);
                 showToast('產生 Word 時發生錯誤：' + err.message, '❌');
             } finally {
+                setExportProgress(false);
                 downloadWordBtn.disabled = false;
+                downloadZipBtn.disabled = false;
                 downloadWordBtn.innerHTML = originalText;
             }
         });
 
         // ==========================================
-        // 匯出已改名照片 ZIP（支援依 Tower 分開並依序排列）
+        // 匯出已改名照片 ZIP（使用獨立輸出檔名，支援依 Tower 分開並依序排列）
         // ==========================================
         downloadZipBtn.addEventListener('click', async () => {
             if (photoItems.length === 0) return;
 
             const originalText = downloadZipBtn.innerHTML;
+            downloadWordBtn.disabled = true;
             downloadZipBtn.disabled = true;
             downloadZipBtn.innerHTML = '<span>⏳ 正在打包 ZIP...</span>';
 
             try {
-                const { splitMode, groups } = getGroupedItemsForExport();
-                const baseName = sanitizeSegment(defaultBaseNameInput.value) || '工程相片';
-                const tag = sanitizeSegment(selectedGlobalTag);
+                const { sorted, splitMode, groups } = getGroupedItemsForExport();
+                const outputBase = getOutputFileBaseName();
+                let processed = 0;
+                const total = sorted.length;
+                setExportProgress(true, `正在打包照片 (0 / ${total})...`, 0, total);
 
                 if (splitMode === 'split' && groups.size > 1) {
-                    // 分開不同 Tower 下載各自的 ZIP 檔
                     for (const [towerKey, group] of groups.entries()) {
                         const zip = new JSZip();
                         const usedNames = new Set();
@@ -1308,10 +1636,15 @@
                             }
                             usedNames.add(finalName.toLowerCase());
                             zip.file(finalName, blob);
+
+                            processed++;
+                            setExportProgress(true, `正在打包 ${towerKey} (${processed} / ${total})...`, processed, total);
+                            if (processed % 4 === 0) await sleep(0);
                         }
 
                         const zipBlob = await zip.generateAsync({ type: 'blob' });
-                        saveAs(zipBlob, `${towerKey}_${baseName}_${tag}.zip`);
+                        saveAs(zipBlob, `${towerKey}_${outputBase}.zip`);
+                        await sleep(250);
                     }
                     showToast(`已依不同 Tower 分開下載 ${groups.size} 個 ZIP 壓縮檔！`);
                 } else {
@@ -1329,21 +1662,30 @@
                         }
                         usedNames.add(finalName.toLowerCase());
                         zip.file(finalName, blob);
+
+                        processed++;
+                        setExportProgress(true, `正在打包照片 (${processed} / ${total})...`, processed, total);
+                        if (processed % 4 === 0) await sleep(0);
                     }
 
                     const zipBlob = await zip.generateAsync({ type: 'blob' });
                     const prefix = splitMode === 'split' ? `${firstGroup.towerLabel}_` : '';
-                    saveAs(zipBlob, `${prefix}${baseName}_${tag}.zip`);
+                    saveAs(zipBlob, `${prefix}${outputBase}.zip`);
                     showToast('已改名照片 ZIP 下載完成！');
                 }
             } catch (err) {
                 console.error(err);
                 showToast('打包 ZIP 發生錯誤：' + err.message, '❌');
             } finally {
+                setExportProgress(false);
+                downloadWordBtn.disabled = false;
                 downloadZipBtn.disabled = false;
                 downloadZipBtn.innerHTML = originalText;
             }
         });
+
+        // 初始化預覽文字
+        updateGlobalPreview();
     </script>
 </body>
 </html>
