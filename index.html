@@ -10,6 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
     <!-- docx.js 用於產生標準 .docx 檔案 -->
     <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+    <!-- jsPDF 用於產生標準 .pdf 檔案 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <!-- JSZip & FileSaver 用於打包下載改名後的照片 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
@@ -54,8 +56,8 @@
                     </svg>
                 </div>
                 <div>
-                    <h1 class="text-lg font-bold tracking-tight">工程白板放大填寫 ＆ 分 Tower 匯出 Word / ZIP 工具</h1>
-                    <p class="text-xs text-slate-400">支援滾輪縮放、按住拖曳、圖片旋轉、批次套用 Floor、同單位自動編號與自訂每頁張數 Word 匯出</p>
+                    <h1 class="text-lg font-bold tracking-tight">工程白板放大填寫 ＆ 分 Tower 匯出 Word / PDF / ZIP 工具</h1>
+                    <p class="text-xs text-slate-400">支援滾輪縮放、按住拖曳、圖片旋轉、批次套用 Floor、同單位自動編號與自訂每頁張數 Word / PDF 匯出</p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -179,7 +181,7 @@
                     <!-- 獨立設定輸出檔案名稱 -->
                     <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
                         <div class="flex items-center justify-between">
-                            <label class="text-xs font-semibold text-slate-700">輸出檔案名稱（Word / ZIP 另外生成）：</label>
+                            <label class="text-xs font-semibold text-slate-700">輸出檔案名稱（Word / PDF / ZIP 另外生成）：</label>
                             <label class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 cursor-pointer select-none">
                                 <input id="appendDateCheckbox" type="checkbox" checked class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                                 <span>附加今日日期</span>
@@ -188,22 +190,22 @@
                         <input id="outputFileNameInput" type="text" value="工程相片報告" placeholder="例如：工程查驗報告"
                             class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:border-blue-500 focus:outline-none font-semibold">
                         <div id="outputFilePreview" class="text-[11px] font-mono text-emerald-700 truncate">
-                            將輸出：Tower1_工程相片報告.docx
+                            將輸出：Tower1_工程相片報告.docx / .pdf
                         </div>
                     </div>
 
                     <!-- 是否分開不同 Tower -->
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">輸出分檔方式（同時套用至 Word 與 ZIP）：</label>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">輸出分檔方式（同時套用至 Word、PDF 與 ZIP）：</label>
                         <select id="splitTowerModeSelect" class="w-full px-3 py-1.5 text-sm rounded-xl border border-slate-300 bg-white font-semibold text-slate-700 focus:border-blue-500 focus:outline-none">
                             <option value="split" selected>🏢 分開不同 Tower 輸出（相同 Tower 放同一個檔案）</option>
                             <option value="single">📑 全部合併在同一個檔案輸出</option>
                         </select>
                     </div>
 
-                    <!-- Word 每頁照片數量設定（預設 1 張，自動等比例調整大小） -->
+                    <!-- Word / PDF 每頁照片數量設定（預設 1 張，自動等比例調整大小） -->
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Word 每頁照片數（自動等比例調整大小、不變形）：</label>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Word / PDF 每頁照片數（自動等比例調整大小、不變形）：</label>
                         <select id="wordPhotosPerPageSelect" class="w-full px-3 py-1.5 text-sm rounded-xl border border-slate-300 bg-white font-semibold text-slate-700 focus:border-blue-500 focus:outline-none">
                             <option value="1" selected>1 張 / 頁（預設・大圖一頁一圖）</option>
                             <option value="2">2 張 / 頁（上下 1×2 排版）</option>
@@ -239,8 +241,12 @@
                         class="w-full py-2.5 px-3 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed transition shadow-sm flex items-center justify-center gap-1.5">
                         <span>📄 匯出 Word (.docx)</span>
                     </button>
+                    <button id="downloadPdfBtn" type="button" disabled
+                        class="w-full py-2.5 px-3 rounded-xl font-bold text-sm text-white bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 disabled:cursor-not-allowed transition shadow-sm flex items-center justify-center gap-1.5">
+                        <span>📕 匯出 PDF (.pdf)</span>
+                    </button>
                     <button id="downloadZipBtn" type="button" disabled
-                        class="w-full py-2.5 px-3 rounded-xl font-bold text-sm text-slate-800 bg-amber-400 hover:bg-amber-300 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition shadow-sm flex items-center justify-center gap-1.5">
+                        class="sm:col-span-2 w-full py-2.5 px-3 rounded-xl font-bold text-sm text-slate-800 bg-amber-400 hover:bg-amber-300 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition shadow-sm flex items-center justify-center gap-1.5">
                         <span>📦 下載改名照片 (.zip)</span>
                     </button>
                 </div>
@@ -414,6 +420,7 @@
         const exportProgressPct = document.getElementById('exportProgressPct');
         const exportProgressBar = document.getElementById('exportProgressBar');
         const downloadWordBtn = document.getElementById('downloadWordBtn');
+        const downloadPdfBtn = document.getElementById('downloadPdfBtn');
         const downloadZipBtn = document.getElementById('downloadZipBtn');
 
         const batchFloorInput = document.getElementById('batchFloorInput');
@@ -1331,13 +1338,14 @@
             const previewName = isSplit
                 ? buildOutputFileName(firstTower, 'docx')
                 : buildOutputFileName('', 'docx');
-            outputFilePreview.textContent = `將輸出：${previewName}`;
+            outputFilePreview.textContent = `將輸出：${previewName}（或 .pdf）`;
         }
 
         function updateExportSummary() {
             const totalPhotos = photoItems.length;
             loadedCountBadge.textContent = `${totalPhotos} 張`;
             downloadWordBtn.disabled = totalPhotos === 0;
+            downloadPdfBtn.disabled = totalPhotos === 0;
             downloadZipBtn.disabled = totalPhotos === 0;
             emptyStateBox.classList.toggle('hidden', totalPhotos > 0);
 
@@ -1385,7 +1393,7 @@
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span>不同單位：<b class="text-emerald-700 text-sm">${distinctUnits}</b> 個</span>
                     <span>總編號數：<b class="text-blue-700 text-sm">${totalPhotos}</b> 張</span>
-                    <span>預估 Word：<b class="text-indigo-700">${totalWordPages}</b> 頁（${escapeHtml(fileCountText)}）</span>
+                    <span>預估頁數：<b class="text-indigo-700">${totalWordPages}</b> 頁（${escapeHtml(fileCountText)}）</span>
                 </div>
                 <div class="mt-1.5 flex flex-wrap gap-1 max-h-20 overflow-y-auto pr-1">
                     ${unitBadges}
@@ -1813,6 +1821,7 @@
             }
 
             downloadWordBtn.disabled = true;
+            downloadPdfBtn.disabled = true;
             downloadZipBtn.disabled = true;
 
             try {
@@ -1846,6 +1855,184 @@
             } finally {
                 setExportProgress(false);
                 downloadWordBtn.disabled = photoItems.length === 0;
+                downloadPdfBtn.disabled = photoItems.length === 0;
+                downloadZipBtn.disabled = photoItems.length === 0;
+            }
+        }
+
+        // 若標題包含中文或非 ASCII 字元，以高解析度畫布轉為清晰 PNG 避免 PDF 中文字亂碼
+        function renderTitleToPngDataUrl(text, fontPt, maxWidthMm) {
+            const pxPerMm = 12; // 約 305 DPI 高清晰度
+            const canvasW = Math.max(120, Math.round(maxWidthMm * pxPerMm));
+            const fontPx = Math.round(fontPt * 0.3528 * pxPerMm);
+            const canvasH = Math.max(40, Math.round(fontPx * 1.65));
+
+            const canvas = document.createElement('canvas');
+            canvas.width = canvasW;
+            canvas.height = canvasH;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvasW, canvasH);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            let currentFontPx = fontPx;
+            ctx.font = `700 ${currentFontPx}px "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Inter", sans-serif`;
+            while (ctx.measureText(text).width > canvasW * 0.96 && currentFontPx > 14) {
+                currentFontPx -= 2;
+                ctx.font = `700 ${currentFontPx}px "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Inter", sans-serif`;
+            }
+
+            ctx.fillText(text, canvasW / 2, canvasH / 2);
+            const dataUrl = canvas.toDataURL('image/png');
+            const heightMm = canvasH / pxPerMm;
+
+            // 釋放畫布記憶體
+            canvas.width = 1;
+            canvas.height = 1;
+
+            return { dataUrl, widthMm: maxWidthMm, heightMm };
+        }
+
+        // 依每頁照片數產生 A4 直式等比例 PDF（不變形、自動分頁）
+        async function buildPdfBlobForBatch(items, perPage, onItemProcessed) {
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF({
+                orientation: 'portrait',
+                unit: 'mm',
+                format: 'a4',
+                compress: true
+            });
+
+            const pageW = 210;
+            const pageH = 297;
+            const margin = 12.7; // 與 Word 相同的 0.5 吋邊距
+            const usableW = pageW - margin * 2;
+            const usableH = pageH - margin * 2;
+
+            // 依每頁張數設定網格與字體大小
+            let cols = 1;
+            let rows = 1;
+            let fontPt = 14;
+            let titleAreaH = 9.5;
+            let maxPx = 1400;
+
+            if (perPage === 2) {
+                cols = 1; rows = 2; fontPt = 12; titleAreaH = 8; maxPx = 1200;
+            } else if (perPage === 3) {
+                cols = 1; rows = 3; fontPt = 11; titleAreaH = 7; maxPx = 1000;
+            } else if (perPage === 4) {
+                cols = 2; rows = 2; fontPt = 11; titleAreaH = 8; maxPx = 1000;
+            } else if (perPage === 6) {
+                cols = 2; rows = 3; fontPt = 10; titleAreaH = 7; maxPx = 900;
+            }
+
+            const colGap = cols > 1 ? 6 : 0;
+            const rowGap = rows > 1 ? 5 : 0;
+            const cellW = (usableW - colGap * (cols - 1)) / cols;
+            const cellH = (usableH - rowGap * (rows - 1)) / rows;
+            const imgGapTop = 1.5;
+            const imgMaxW = cellW;
+            const imgMaxH = Math.max(10, cellH - titleAreaH - imgGapTop);
+
+            for (let i = 0; i < items.length; i++) {
+                const slotIdx = i % perPage;
+                if (i > 0 && slotIdx === 0) {
+                    pdf.addPage('a4', 'portrait');
+                }
+
+                const col = slotIdx % cols;
+                const row = Math.floor(slotIdx / cols);
+                const cellX = margin + col * (cellW + colGap);
+                const cellY = margin + row * (cellH + rowGap);
+
+                const item = items[i];
+                const title = getWordPhotoTitle(item);
+                const imgData = await renderPhotoToJpegData(item, maxPx, 0.85);
+
+                // 1. 在照片上方繪製標題（純英數直接向量輸出，含中文則自動以高解析度畫布輸出避免亂碼）
+                if (/^[\x20-\x7E]+$/.test(title)) {
+                    pdf.setFont('helvetica', 'bold');
+                    pdf.setFontSize(fontPt);
+                    pdf.setTextColor(15, 23, 42);
+                    pdf.text(title, cellX + cellW / 2, cellY + titleAreaH * 0.72, {
+                        align: 'center',
+                        maxWidth: cellW
+                    });
+                } else {
+                    const titleImg = renderTitleToPngDataUrl(title, fontPt, cellW);
+                    const drawTitleH = Math.min(titleAreaH, titleImg.heightMm);
+                    const drawTitleW = (drawTitleH / titleImg.heightMm) * titleImg.widthMm;
+                    pdf.addImage(
+                        titleImg.dataUrl,
+                        'PNG',
+                        cellX + (cellW - drawTitleW) / 2,
+                        cellY + (titleAreaH - drawTitleH) / 2,
+                        drawTitleW,
+                        drawTitleH
+                    );
+                }
+
+                // 2. 嚴格等比例縮放照片並水平置中於格位內
+                const ratio = Math.min(imgMaxW / imgData.width, imgMaxH / imgData.height);
+                const drawW = imgData.width * ratio;
+                const drawH = imgData.height * ratio;
+                const imgX = cellX + (cellW - drawW) / 2;
+                const imgY = cellY + titleAreaH + imgGapTop;
+
+                pdf.addImage(imgData.bytes, 'JPEG', imgX, imgY, drawW, drawH, undefined, 'FAST');
+
+                if (onItemProcessed) onItemProcessed();
+                if ((i + 1) % 3 === 0) await sleep(0);
+            }
+
+            return pdf.output('blob');
+        }
+
+        async function exportPdfDocuments() {
+            if (photoItems.length === 0) return;
+            if (!window.jspdf || !window.jspdf.jsPDF || typeof window.saveAs !== 'function') {
+                showToast('PDF 匯出元件尚未載入完成，請檢查網路連線後重試。', '❌');
+                return;
+            }
+
+            downloadWordBtn.disabled = true;
+            downloadPdfBtn.disabled = true;
+            downloadZipBtn.disabled = true;
+
+            try {
+                const batches = getExportBatches();
+                const perPage = Math.max(1, parseInt(wordPhotosPerPageSelect.value, 10) || 1);
+                const totalPhotos = photoItems.length;
+                let donePhotos = 0;
+
+                setExportProgress(true, '正在產生 PDF 檔案...', 0, totalPhotos);
+
+                for (let b = 0; b < batches.length; b++) {
+                    const batch = batches[b];
+                    const filename = buildOutputFileName(batch.towerLabel, 'pdf');
+                    const blob = await buildPdfBlobForBatch(batch.items, perPage, () => {
+                        donePhotos++;
+                        setExportProgress(true, `產生 PDF (${b + 1}/${batches.length})：${filename}`, donePhotos, totalPhotos);
+                    });
+
+                    window.saveAs(blob, filename);
+
+                    if (b < batches.length - 1) {
+                        await sleep(450);
+                    }
+                }
+
+                showToast(`已成功匯出 ${batches.length} 份 PDF 檔案（每頁 ${perPage} 張）！`, '📕');
+            } catch (err) {
+                console.error('匯出 PDF 發生錯誤:', err);
+                showToast(`匯出 PDF 失敗：${err.message || err}`, '❌');
+            } finally {
+                setExportProgress(false);
+                downloadWordBtn.disabled = photoItems.length === 0;
+                downloadPdfBtn.disabled = photoItems.length === 0;
                 downloadZipBtn.disabled = photoItems.length === 0;
             }
         }
@@ -1858,6 +2045,7 @@
             }
 
             downloadWordBtn.disabled = true;
+            downloadPdfBtn.disabled = true;
             downloadZipBtn.disabled = true;
 
             try {
@@ -1920,6 +2108,7 @@
             } finally {
                 setExportProgress(false);
                 downloadWordBtn.disabled = photoItems.length === 0;
+                downloadPdfBtn.disabled = photoItems.length === 0;
                 downloadZipBtn.disabled = photoItems.length === 0;
             }
         }
@@ -2003,6 +2192,7 @@
         wordPhotosPerPageSelect.addEventListener('change', updateExportSummary);
 
         downloadWordBtn.addEventListener('click', exportWordDocuments);
+        downloadPdfBtn.addEventListener('click', exportPdfDocuments);
         downloadZipBtn.addEventListener('click', exportZipArchives);
 
         // 批次套用 Floor 控制
