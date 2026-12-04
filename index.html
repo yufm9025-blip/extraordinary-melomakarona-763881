@@ -68,6 +68,94 @@
         </div>
     </header>
 
+    <!-- 快速填寫模式（單張大圖 + 大按鈕） -->
+    <div id="fastOverlay" class="hidden fixed inset-0 z-40 bg-slate-950 text-white flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 bg-slate-900 border-b border-slate-800">
+            <div class="flex items-center gap-3">
+                <span class="font-bold">⚡ 快速填寫模式</span>
+                <span id="fastCounter" class="text-sm font-mono font-bold text-amber-300">第 1 / 1 張</span>
+                <span id="fastUnfilled" class="text-xs font-bold bg-amber-600 px-2 py-0.5 rounded-full">未填 0</span>
+            </div>
+            <div class="flex-1 min-w-[160px] max-w-md h-2 bg-slate-700 rounded-full overflow-hidden">
+                <div id="fastProgressBar" class="h-2 bg-emerald-500 transition-all" style="width: 0%"></div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" id="fastPrevBtn" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 disabled:opacity-40 font-bold text-sm">◀ 上一張</button>
+                <button type="button" id="fastNextBtn" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 disabled:opacity-40 font-bold text-sm">下一張 ▶</button>
+                <button type="button" id="fastCloseBtn" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 font-bold text-sm">✕ 離開（Esc）</button>
+            </div>
+        </div>
+        <div class="flex-1 flex flex-col lg:flex-row min-h-0">
+            <div class="flex-1 min-w-0 min-h-0 flex flex-col p-3 gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span id="fastFileName" class="text-slate-400 truncate max-w-[45%]"></span>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" id="fastRotateLeftBtn" class="px-2.5 py-1.5 rounded bg-slate-700 hover:bg-slate-600 font-semibold">↺ 左轉</button>
+                        <button type="button" id="fastRotateRightBtn" class="px-2.5 py-1.5 rounded bg-slate-700 hover:bg-slate-600 font-semibold">↻ 右轉</button>
+                        <button type="button" id="fastZoomOutBtn" class="w-8 h-8 rounded bg-slate-700 hover:bg-slate-600 font-bold">－</button>
+                        <span id="fastZoomLabel" class="font-mono text-amber-300 font-bold w-10 text-center">2.2x</span>
+                        <button type="button" id="fastZoomInBtn" class="w-8 h-8 rounded bg-slate-700 hover:bg-slate-600 font-bold">＋</button>
+                        <button type="button" id="fastRecenterBtn" class="px-2.5 py-1.5 rounded bg-slate-700 hover:bg-blue-600 font-semibold">🎯 置中</button>
+                        <button type="button" id="fastBoostBtn" class="px-2.5 py-1.5 rounded bg-slate-700 hover:bg-amber-500 font-semibold">☀️ 增亮</button>
+                    </div>
+                </div>
+                <div id="fastZoomContainer" class="zoom-canvas-container relative flex-1 min-h-[300px] bg-black rounded-xl overflow-hidden">
+                    <canvas id="fastZoomCanvas" class="absolute inset-0 w-full h-full object-contain"></canvas>
+                    <div class="absolute left-2 bottom-2 bg-slate-900/85 p-1 rounded-lg border border-slate-700" title="點擊原圖定位放大範圍">
+                        <canvas id="fastOrigCanvas" class="block cursor-crosshair" style="width: 208px; height: 160px;"></canvas>
+                    </div>
+                </div>
+                <div class="text-[11px] text-slate-500">滾輪縮放・按住左鍵拖曳・點左下角原圖定位・← / → 切換照片</div>
+            </div>
+            <div class="w-full lg:w-[420px] shrink-0 bg-white text-slate-800 p-4 overflow-y-auto space-y-4">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    <div class="text-[11px] text-slate-500">Word 標題預覽</div>
+                    <div id="fastTitlePreview" class="text-xl font-extrabold text-emerald-700 break-all">—</div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <div class="text-xs font-bold text-slate-600 mb-1">Tower</div>
+                        <div class="flex items-center gap-1">
+                            <button type="button" id="fastTowerDecBtn" class="w-10 h-11 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 font-bold text-lg">－</button>
+                            <input id="fastTowerInput" type="text" class="w-full h-11 text-center text-lg font-bold rounded-lg border border-slate-300 focus:border-blue-500 focus:outline-none" placeholder="如 1">
+                            <button type="button" id="fastTowerIncBtn" class="w-10 h-11 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 font-bold text-lg">＋</button>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold text-slate-600 mb-1">樓層（之後的照片會沿用）</div>
+                        <div class="flex items-center gap-1">
+                            <button type="button" id="fastFloorDecBtn" class="w-10 h-11 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 font-bold text-lg text-indigo-700">－</button>
+                            <input id="fastFloorInput" type="text" class="w-full h-11 text-center text-lg font-bold rounded-lg border border-slate-300 focus:border-blue-500 focus:outline-none" placeholder="如 12">
+                            <button type="button" id="fastFloorIncBtn" class="w-10 h-11 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 font-bold text-lg text-indigo-700">＋</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="fastFloorQuick" class="flex items-center gap-2">
+                    <span class="text-xs font-semibold text-slate-500">特殊樓層：</span>
+                    <button type="button" data-floor="Podium" class="h-9 px-3 rounded-lg text-sm font-bold border-2 border-slate-200 bg-white text-slate-700 hover:bg-indigo-50">Podium</button>
+                    <button type="button" data-floor="Transfer Plate" class="h-9 px-3 rounded-lg text-sm font-bold border-2 border-slate-200 bg-white text-slate-700 hover:bg-indigo-50">Transfer Plate</button>
+                </div>
+                <div>
+                    <div class="text-xs font-bold text-slate-600 mb-1">區（之後的照片會沿用）</div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <div id="fastZoneButtons" class="flex flex-wrap gap-1.5"></div>
+                        <input id="fastZoneInput" type="text" class="w-20 h-10 px-2 text-center text-sm font-bold uppercase rounded-lg border-2 border-slate-200 focus:border-teal-500 focus:outline-none" placeholder="自訂">
+                    </div>
+                </div>
+                <button type="button" id="fastLeakBtn" class="w-full h-12 rounded-xl text-base font-extrabold border-2 transition">💨 漏氣：先按這裡，再按 Flat</button>
+                <div>
+                    <div class="text-xs font-bold text-slate-600 mb-1">Flat（按下後自動跳到下一張）</div>
+                    <div id="fastFlatButtons" class="grid grid-cols-4 gap-2"></div>
+                    <div class="flex items-center gap-2 mt-2">
+                        <input id="fastCustomFlatInput" type="text" class="flex-1 h-10 px-3 text-sm font-bold uppercase rounded-lg border border-slate-300 focus:border-blue-500 focus:outline-none" placeholder="其他 Flat（如 A1、公共地方）">
+                        <button type="button" id="fastCustomFlatBtn" class="h-10 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold">填入並下一張</button>
+                    </div>
+                </div>
+                <div id="fastStatusText" class="text-xs text-slate-500"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- 底部提示訊息列 (取代 alert) -->
     <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-md bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3 transition-all">
         <span id="toastIcon" class="text-lg">✅</span>
@@ -216,6 +304,10 @@
                     </div>
 
                     <!-- 匯出統計小總結 (顯示有多少個不同的單位和編號) -->
+                    <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                        <input id="includeSummaryCheckbox" type="checkbox" checked class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                        <span>Word / PDF 第一頁加入「單位總表」（文字總結 + 樓層矩陣 + 漏氣單位）</span>
+                    </label>
                     <div id="exportSummaryBox" class="p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-700 space-y-1.5">
                         <div class="font-bold text-slate-800 flex items-center justify-between">
                             <span>📊 統計小總結（單位 ＆ 編號數）：</span>
@@ -267,6 +359,9 @@
 
                 <!-- 漏填篩選與清單排序快捷 -->
                 <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="openFastModeBtn" class="text-sm font-extrabold px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+                        ⚡ 快速填寫模式
+                    </button>
                     <button type="button" id="filterUnfilledBtn" class="text-xs font-bold px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 transition flex items-center gap-1.5">
                         <span>🔍 只看未填 Flat</span>
                         <span id="unfilledCountBadge" class="bg-amber-600 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
@@ -296,12 +391,29 @@
                 <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl">
                     <span class="text-xs font-bold text-slate-700">批次 Tower：</span>
                     <button type="button" id="batchTowerDecBtn" class="w-7 h-7 rounded-lg bg-white border border-slate-300 hover:bg-slate-200 font-bold text-slate-700 flex items-center justify-center">－</button>
-                    <input id="batchTowerInput" type="number" value="1" placeholder="座數"
+                    <input id="batchTowerInput" type="text" value="1" placeholder="座數"
                         class="w-14 text-center py-1 text-sm font-bold rounded-lg border border-slate-300 bg-white focus:outline-none">
                     <button type="button" id="batchTowerIncBtn" class="w-7 h-7 rounded-lg bg-white border border-slate-300 hover:bg-slate-200 font-bold text-slate-700 flex items-center justify-center">＋</button>
                     <button type="button" id="applyBatchTowerBtn" class="ml-1 bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition shadow-sm">
                         套用 Tower 到全部
                     </button>
+                </div>
+
+                <!-- Flat 快速按鈕數量 -->
+                <div class="flex items-center gap-1.5 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl">
+                    <span class="text-xs font-bold text-blue-900">Flat 按鈕：A 至</span>
+                    <select id="flatMaxSelect" class="py-1 px-1.5 text-sm font-bold rounded-lg border border-blue-300 bg-white focus:outline-none">
+                        <option value="D">D</option>
+                        <option value="F">F</option>
+                        <option value="H" selected>H</option>
+                        <option value="J">J</option>
+                        <option value="K">K</option>
+                        <option value="L">L</option>
+                        <option value="N">N</option>
+                        <option value="P">P</option>
+                        <option value="T">T</option>
+                        <option value="Z">Z</option>
+                    </select>
                 </div>
             </div>
         </section>
@@ -339,6 +451,9 @@
         // 放大畫布尺寸常數
         const ZOOM_CANVAS_W = 540;
         const ZOOM_CANVAS_H = 340;
+        const ROTATED_PREVIEW_CACHE_MAX = 24;
+        const PREVIEW_MAX_SIDE = 1600; // 載入時預覽圖最長邊（匯出需要更高解析度時會重新讀取原檔）
+        let rotatedPreviewLru = [];
 
         function getZoomViewportMetrics(item, srcW, srcH, targetW, targetH) {
             const zoom = clamp(item.zoom || 2.2, 1.0, 8.0);
@@ -353,20 +468,23 @@
             if (!activeDragState) return;
             const { item, rect } = activeDragState;
             if (!rect || rect.width <= 0 || rect.height <= 0) return;
+            const cw = activeDragState.cw || ZOOM_CANVAS_W;
+            const ch = activeDragState.ch || ZOOM_CANVAS_H;
 
             const src = getPreviewSource(item);
             const srcW = src.naturalWidth || src.width || 1;
             const srcH = src.naturalHeight || src.height || 1;
-            const { scale, visW, visH } = getZoomViewportMetrics(item, srcW, srcH, ZOOM_CANVAS_W, ZOOM_CANVAS_H);
+            const { scale, visW, visH } = getZoomViewportMetrics(item, srcW, srcH, cw, ch);
 
             const deltaClientX = clientX - activeDragState.lastX;
             const deltaClientY = clientY - activeDragState.lastY;
             activeDragState.lastX = clientX;
             activeDragState.lastY = clientY;
 
-            // 依畫布實際顯示比例換算成原圖像素位移，達到與滑鼠 1:1 貼合平移
-            const canvasDx = deltaClientX * (ZOOM_CANVAS_W / rect.width);
-            const canvasDy = deltaClientY * (ZOOM_CANVAS_H / rect.height);
+            // 依畫布實際顯示比例（含 object-contain 留邊）換算成原圖像素位移，達到與滑鼠 1:1 貼合平移
+            const displayScale = Math.min(rect.width / cw, rect.height / ch) || 1;
+            const canvasDx = deltaClientX / displayScale;
+            const canvasDy = deltaClientY / displayScale;
 
             if (visW < srcW) {
                 item.centerX = clamp(item.centerX - (canvasDx / scale) / srcW, 0, 1);
@@ -441,6 +559,8 @@
 
         const emptyStateBox = document.getElementById('emptyStateBox');
         const photoListContainer = document.getElementById('photoListContainer');
+        const flatMaxSelect = document.getElementById('flatMaxSelect');
+        const includeSummaryCheckbox = document.getElementById('includeSummaryCheckbox');
 
         // ==========================================
         // 基礎輔助函式
@@ -553,18 +673,28 @@
             return String(rawFlat ?? '').trim().toUpperCase();
         }
 
+        // 區：空白代表「不分區」；單純英數字自動加「區」（例如 A ➔ A區）
+        function formatZoneText(rawZone) {
+            const z = String(rawZone ?? '').trim();
+            if (!z) return '';
+            if (/區$/.test(z)) return z.toUpperCase();
+            return `${z.toUpperCase()}區`;
+        }
+
         // 取得單張照片的單位識別鍵（用於判斷是否同單位自動加編號及統計單位數）
         function getUnitKey(item) {
             const t = formatTowerText(item.tower);
+            const z = formatZoneText(item.zone);
             const f = formatFloorText(item.floor);
             const fl = formatFlatText(item.flat);
-            return `${t}||${f}||${fl}`;
+            return `${t}||${z}||${f}||${fl}`;
         }
 
-        // Word 內文每張照片的標題：只顯示 Tower、Floor、Flat（不含預設名、Tag、編號）
+        // Word 內文每張照片的標題：只顯示 Tower、區、Floor、Flat（不含預設名、Tag、編號）
         function getWordPhotoTitle(item) {
             const parts = [
                 formatTowerText(item.tower),
+                formatZoneText(item.zone),
                 formatFloorText(item.floor),
                 formatFlatText(item.flat)
             ].filter(Boolean);
@@ -585,6 +715,7 @@
             const base = sanitizeFilePart(defaultBaseNameInput.value.trim());
             const tag = sanitizeFilePart(selectedGlobalTag);
             const towerStr = sanitizeFilePart(formatTowerText(item.tower));
+            const zoneStr = sanitizeFilePart(formatZoneText(item.zone));
             const floorStr = sanitizeFilePart(formatFloorText(item.floor));
             const flatStr = sanitizeFilePart(formatFlatText(item.flat));
             const seqStr = sanitizeFilePart(item.flatSeq || '');
@@ -596,7 +727,7 @@
                 flatWithSeq = seqStr;
             }
 
-            const parts = [base, tag, towerStr, floorStr, flatWithSeq].filter(Boolean);
+            const parts = [base, tag, towerStr, zoneStr, floorStr, flatWithSeq].filter(Boolean);
             const stem = parts.length > 0 ? parts.join('_') : sanitizeFilePart(item.originalName.replace(/\.[^.]+$/, '')) || `photo_${item.uid}`;
             const ext = getPhotoOutputExt(item);
             return `${stem}.${ext}`;
@@ -617,6 +748,15 @@
             let tower = '';
             let floor = '';
             let flat = '';
+            let zone = '';
+
+            // 0. 解析區（支援 A區、B 區、Zone A）
+            const zoneMatch =
+                stem.match(/([A-Za-z0-9]{1,3})\s*區/) ||
+                stem.match(/(?:^|[^a-zA-Z0-9])zone[\s_-]*([A-Za-z0-9]{1,3})(?=$|[^a-zA-Z0-9])/i);
+            if (zoneMatch) {
+                zone = zoneMatch[1].toUpperCase();
+            }
 
             // 1. 解析 Tower（支援 Tower1, Tower 2, T1, Blk 3, _T2_ 等）
             const towerMatch =
@@ -646,16 +786,21 @@
                 flat = flatExplicit[1].toUpperCase();
             } else {
                 // 檢查如 Tower1_12F_A 或 12F_A-1 或 Podium_B
-                const flatAfterFloor = stem.match(/(?:(?:\d{1,3}|podium|transfer[\s_-]*plate|tp|g|b\d+|r)\s*\/?\s*f?)[\s_-]+([A-Z])(?=(?:-\d+)?$|(?:-\d+)?[^a-zA-Z])/i);
+                // 若樓層後已有 F（如 12F_F），則候選字母 F 視為 Flat F；若無 F（如 12_F），F 視為樓層字尾
+                const flatAfterFloor = stem.match(/(?:\d{1,3}|podium|transfer[\s_-]*plate|tp|g|b\d+|r)(\s*\/?\s*f)?[\s_-]+([A-Z])(\d?)(?=(?:-\d+)?$|(?:-\d+)?[^a-zA-Z])/i);
                 if (flatAfterFloor) {
-                    const candidate = flatAfterFloor[1].toUpperCase();
-                    if (candidate !== 'F' && candidate !== 'T') {
+                    const hadFloorF = !!flatAfterFloor[1];
+                    const candidate = flatAfterFloor[2].toUpperCase();
+                    const followedByDigit = !!flatAfterFloor[3];
+                    const isTowerToken = candidate === 'T' && followedByDigit;
+                    const isFloorSuffix = candidate === 'F' && !hadFloorF;
+                    if (!isTowerToken && !isFloorSuffix) {
                         flat = candidate;
                     }
                 }
             }
 
-            return { tower, floor, flat };
+            return { tower, floor, flat, zone };
         }
 
         // 排序權重函式
@@ -707,7 +852,12 @@
             if (fa.rank !== fb.rank) return fa.rank - fb.rank;
             if (fa.sub !== fb.sub) return fa.sub.localeCompare(fb.sub, undefined, { numeric: true });
 
-            // 3. Flat 由 A 到 Z
+            // 3. 區由小到大（不分區排最前）
+            const za = formatZoneText(a.zone);
+            const zb = formatZoneText(b.zone);
+            if (za !== zb) return za.localeCompare(zb, undefined, { numeric: true });
+
+            // 4. Flat 由 A 到 Z
             const fla = formatFlatText(a.flat);
             const flb = formatFlatText(b.flat);
             if (!fla && flb) return 1;
@@ -784,6 +934,18 @@
 
             item.rotatedPreviewCanvas = canvas;
             item.rotatedPreviewAngle = rot;
+
+            // 只保留最近使用的旋轉預覽畫布，避免大量旋轉照片佔用過多記憶體
+            rotatedPreviewLru = rotatedPreviewLru.filter(it => it !== item);
+            rotatedPreviewLru.push(item);
+            while (rotatedPreviewLru.length > ROTATED_PREVIEW_CACHE_MAX) {
+                const old = rotatedPreviewLru.shift();
+                if (old.rotatedPreviewCanvas) {
+                    old.rotatedPreviewCanvas.width = 1;
+                    old.rotatedPreviewCanvas.height = 1;
+                }
+                old.rotatedPreviewCanvas = null;
+            }
             return canvas;
         }
 
@@ -865,39 +1027,33 @@
             return { cx: 0.5, cy: 0.55, zoom: 2.2 };
         }
 
-        function renderCardCanvases(item) {
-            const card = document.querySelector(`[data-photo-uid="${item.uid}"]`);
-            if (!card) return;
-
+        // 繪製白板放大畫面到指定畫布（卡片與快速模式共用），回傳裁切範圍供原圖紅框使用
+        function drawZoomView(item, zoomCanvas, ZW, ZH) {
             const src = getPreviewSource(item);
             const srcW = src.naturalWidth || src.width || 1;
             const srcH = src.naturalHeight || src.height || 1;
 
-            // 1. 繪製中間「白板局部放大」畫布（填滿視窗且嚴格 1:1 比例不變形）
-            const zoomCanvas = card.querySelector('.zoom-canvas');
+            if (zoomCanvas.width !== ZW) zoomCanvas.width = ZW;
+            if (zoomCanvas.height !== ZH) zoomCanvas.height = ZH;
             const zCtx = zoomCanvas.getContext('2d');
-            zoomCanvas.width = ZOOM_CANVAS_W;
-            zoomCanvas.height = ZOOM_CANVAS_H;
-
             zCtx.fillStyle = '#0f172a';
-            zCtx.fillRect(0, 0, ZOOM_CANVAS_W, ZOOM_CANVAS_H);
+            zCtx.fillRect(0, 0, ZW, ZH);
 
-            const { zoom, scale, visW, visH } = getZoomViewportMetrics(item, srcW, srcH, ZOOM_CANVAS_W, ZOOM_CANVAS_H);
+            const { zoom, scale, visW, visH } = getZoomViewportMetrics(item, srcW, srcH, ZW, ZH);
 
             let cropX, cropY, cropW, cropH;
-            let dstX = 0, dstY = 0, dstW = ZOOM_CANVAS_W, dstH = ZOOM_CANVAS_H;
+            let dstX = 0, dstY = 0, dstW = ZW, dstH = ZH;
 
             if (visW >= srcW) {
                 cropX = 0;
                 cropW = srcW;
                 dstW = srcW * scale;
-                dstX = (ZOOM_CANVAS_W - dstW) / 2;
+                dstX = (ZW - dstW) / 2;
             } else {
                 cropW = visW;
                 const halfW = cropW / 2;
                 const minCx = halfW / srcW;
-                const maxCx = 1 - minCx;
-                item.centerX = clamp(item.centerX, minCx, maxCx);
+                item.centerX = clamp(item.centerX, minCx, 1 - minCx);
                 cropX = item.centerX * srcW - halfW;
             }
 
@@ -905,13 +1061,12 @@
                 cropY = 0;
                 cropH = srcH;
                 dstH = srcH * scale;
-                dstY = (ZOOM_CANVAS_H - dstH) / 2;
+                dstY = (ZH - dstH) / 2;
             } else {
                 cropH = visH;
                 const halfH = cropH / 2;
                 const minCy = halfH / srcH;
-                const maxCy = 1 - minCy;
-                item.centerY = clamp(item.centerY, minCy, maxCy);
+                item.centerY = clamp(item.centerY, minCy, 1 - minCy);
                 cropY = item.centerY * srcH - halfH;
             }
 
@@ -919,58 +1074,140 @@
             zCtx.imageSmoothingQuality = 'high';
             zCtx.drawImage(src, cropX, cropY, cropW, cropH, dstX, dstY, dstW, dstH);
 
-            // 更新倍率徽章
-            const zoomLabel = card.querySelector('.zoom-level-label');
-            if (zoomLabel) zoomLabel.textContent = `${zoom.toFixed(1)}x`;
+            return { src, srcW, srcH, zoom, cropX, cropY, cropW, cropH };
+        }
 
-            // 2. 繪製左側「原圖縮圖」與紅框範圍指示
-            const origCanvas = card.querySelector('.orig-canvas');
+        // 繪製原圖縮圖與紅框，回傳繪製範圍（供點擊定位換算座標）
+        function drawOrigView(view, origCanvas, OW, OH) {
+            const { src, srcW, srcH, cropX, cropY, cropW, cropH } = view;
+            if (origCanvas.width !== OW) origCanvas.width = OW;
+            if (origCanvas.height !== OH) origCanvas.height = OH;
             const oCtx = origCanvas.getContext('2d');
-            const origCanvasW = 240;
-            const origCanvasH = 240;
-            origCanvas.width = origCanvasW;
-            origCanvas.height = origCanvasH;
-
             oCtx.fillStyle = '#e2e8f0';
-            oCtx.fillRect(0, 0, origCanvasW, origCanvasH);
+            oCtx.fillRect(0, 0, OW, OH);
 
-            const fitScale = Math.min(origCanvasW / srcW, origCanvasH / srcH);
+            const fitScale = Math.min(OW / srcW, OH / srcH);
             const drawW = srcW * fitScale;
             const drawH = srcH * fitScale;
-            const offsetX = (origCanvasW - drawW) / 2;
-            const offsetY = (origCanvasH - drawH) / 2;
-
+            const offsetX = (OW - drawW) / 2;
+            const offsetY = (OH - drawH) / 2;
             oCtx.drawImage(src, offsetX, offsetY, drawW, drawH);
 
-            // 儲存繪製範圍以便點擊原圖轉換座標
-            item.origDrawBox = { offsetX, offsetY, drawW, drawH, origCanvasW, origCanvasH };
-
-            // 畫出目前放大檢視範圍的紅框
             const boxX = offsetX + (cropX / srcW) * drawW;
             const boxY = offsetY + (cropY / srcH) * drawH;
             const boxW = (cropW / srcW) * drawW;
             const boxH = (cropH / srcH) * drawH;
-
             oCtx.strokeStyle = '#ef4444';
             oCtx.lineWidth = 2;
             oCtx.strokeRect(boxX, boxY, boxW, boxH);
             oCtx.fillStyle = 'rgba(239, 68, 68, 0.14)';
             oCtx.fillRect(boxX, boxY, boxW, boxH);
+
+            return { offsetX, offsetY, drawW, drawH, origCanvasW: OW, origCanvasH: OH };
+        }
+
+        function renderCardCanvases(item) {
+            if (typeof fastMode !== 'undefined' && fastMode.active && fastMode.currentUid() === item.uid) {
+                renderFastCanvases();
+            }
+            scheduleSave();
+
+            const card = photoListContainer.querySelector(`[data-photo-uid="${item.uid}"]`);
+            if (!card) return;
+            // 卡片不在畫面附近時延後繪製，節省大量照片時的記憶體
+            if (!item._visible) {
+                item._dirty = true;
+                return;
+            }
+            item._dirty = false;
+
+            const view = drawZoomView(item, card.querySelector('.zoom-canvas'), ZOOM_CANVAS_W, ZOOM_CANVAS_H);
+            const zoomLabel = card.querySelector('.zoom-level-label');
+            if (zoomLabel) zoomLabel.textContent = `${view.zoom.toFixed(1)}x`;
+            item.origDrawBox = drawOrigView(view, card.querySelector('.orig-canvas'), 240, 240);
+        }
+
+        // 卡片離開畫面時釋放畫布記憶體（畫布以 CSS aspect-ratio 固定高度，避免版面跳動）
+        function releaseCardCanvases(card) {
+            card.querySelectorAll('canvas').forEach(c => {
+                c.width = 1;
+                c.height = 1;
+            });
+        }
+
+        const cardVisibilityObserver = ('IntersectionObserver' in window)
+            ? new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    const uid = Number(entry.target.dataset.photoUid);
+                    const item = photoItems.find(p => p.uid === uid);
+                    if (!item) return;
+                    if (entry.isIntersecting) {
+                        item._visible = true;
+                        if (item._dirty !== false) renderCardCanvases(item);
+                    } else {
+                        item._visible = false;
+                        item._dirty = true;
+                        releaseCardCanvases(entry.target);
+                    }
+                });
+            }, { rootMargin: '1200px 0px' })
+            : null;
+
+        // 旋轉單張照片（卡片與快速模式共用）
+        function rotateItem(item, delta) {
+            item.rotation = ((item.rotation + delta) % 360 + 360) % 360;
+            item.rotatedPreviewCanvas = null;
+            const det = detectWhiteboardCenter(getPreviewSource(item));
+            item.centerX = det.cx;
+            item.centerY = det.cy;
+            renderCardCanvases(item);
+            refreshAllCardsAndSummary();
         }
 
         // ==========================================
         // 建立單張照片卡片 UI
         // ==========================================
-        const QUICK_FLATS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+        let flatMaxLetter = 'H'; // Flat 快速按鈕範圍 A ➔ flatMaxLetter（可於工具列自訂）
+        const QUICK_ZONES = ['', 'A', 'B', 'C', 'D'];
+
+        function getQuickFlats() {
+            const end = clamp(String(flatMaxLetter || 'H').toUpperCase().charCodeAt(0), 65, 90);
+            const arr = [];
+            for (let c = 65; c <= end; c++) arr.push(String.fromCharCode(c));
+            return arr;
+        }
+
+        function buildFlatButtonsHtml() {
+            return getQuickFlats().map(fl =>
+                `<button type="button" data-flat="${fl}" class="flat-quick-btn py-1 rounded-lg text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-blue-50 hover:border-blue-300 transition">${fl}</button>`
+            ).join('');
+        }
+
+        function buildZoneButtonsHtml() {
+            return QUICK_ZONES.map(z =>
+                `<button type="button" data-zone="${z}" class="zone-quick-btn text-xs font-bold px-2 py-1 rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-teal-50 transition">${z ? z + '區' : '不分'}</button>`
+            ).join('');
+        }
+
+        // Tower 加減：保留數字後的後綴（例如 1A ➔ 2A）
+        function stepTowerValue(raw, delta) {
+            const s = String(raw ?? '').trim();
+            const m = s.match(/^(\d+)(.*)$/);
+            if (!m) return '1';
+            return `${Math.max(1, parseInt(m[1], 10) + delta)}${m[2]}`;
+        }
+
+        function stepFloorValue(raw, delta) {
+            const cur = parseInt(raw, 10);
+            return String(isNaN(cur) ? 1 : cur + delta);
+        }
 
         function createPhotoCard(item) {
             const card = document.createElement('div');
             card.dataset.photoUid = String(item.uid);
             card.className = 'photo-card bg-white rounded-2xl shadow-sm border border-slate-200 p-4 transition hover:border-blue-300';
 
-            const flatButtonsHtml = QUICK_FLATS.map(fl =>
-                `<button type="button" data-flat="${fl}" class="flat-quick-btn py-1 rounded-lg text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-blue-50 hover:border-blue-300 transition">${fl}</button>`
-            ).join('');
+            const flatButtonsHtml = buildFlatButtonsHtml();
 
             card.innerHTML = `
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
@@ -987,7 +1224,7 @@
                             </div>
                         </div>
                         <div class="relative flex-1 flex items-center justify-center bg-slate-200 rounded-lg overflow-hidden cursor-crosshair">
-                            <canvas class="orig-canvas w-full h-auto max-h-56 object-contain block"></canvas>
+                            <canvas class="orig-canvas w-full h-auto max-h-56 object-contain block" style="aspect-ratio: 1 / 1;"></canvas>
                         </div>
                         <div class="mt-2 text-[11px] text-slate-500 truncate" title="${escapeHtml(item.originalName)}">
                             原檔：${escapeHtml(item.originalName)}
@@ -1007,7 +1244,7 @@
                             </div>
                         </div>
                         <div class="zoom-canvas-container relative flex-1 bg-slate-950 rounded-lg overflow-hidden flex items-center justify-center">
-                            <canvas class="zoom-canvas w-full h-auto block"></canvas>
+                            <canvas class="zoom-canvas w-full h-auto block" style="aspect-ratio: 540 / 340;"></canvas>
                         </div>
                     </div>
 
@@ -1018,6 +1255,9 @@
                             <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
                                 <button type="button" class="copy-prev-btn text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-lg font-bold transition">
                                     ↑ 複製上一張位置
+                                </button>
+                                <button type="button" class="leak-toggle-btn text-xs border px-2.5 py-1 rounded-lg font-bold transition" title="標記此張照片為漏氣（總表會列出）">
+                                    💨 漏氣
                                 </button>
                                 <button type="button" class="delete-photo-btn text-xs bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 px-2.5 py-1 rounded-lg font-bold transition">
                                     🗑️ 刪除此張照片
@@ -1031,7 +1271,7 @@
                                     <label class="block text-xs font-bold text-slate-700">Tower <span class="text-[10px] font-normal text-slate-400">(自動加 Tower)</span></label>
                                     <div class="flex items-center gap-1">
                                         <button type="button" class="tower-dec-btn w-8 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 font-bold text-slate-700 shrink-0">－</button>
-                                        <input type="number" class="tower-input w-full h-9 text-center font-bold text-sm rounded-lg border border-slate-300 focus:border-blue-500 focus:outline-none" value="${escapeHtml(item.tower)}" placeholder="如 1">
+                                        <input type="text" inputmode="text" class="tower-input w-full h-9 text-center font-bold text-sm rounded-lg border border-slate-300 focus:border-blue-500 focus:outline-none" value="${escapeHtml(item.tower)}" placeholder="如 1">
                                         <button type="button" class="tower-inc-btn w-8 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 font-bold text-slate-700 shrink-0">＋</button>
                                     </div>
                                 </div>
@@ -1054,6 +1294,13 @@
                                 <button type="button" data-floor="Transfer Plate" class="floor-quick-btn text-xs font-bold px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-indigo-50 transition">Transfer Plate</button>
                             </div>
 
+                            <!-- 區（不分 / A / B / C / D / 自訂） -->
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-[11px] font-semibold text-slate-500">區：</span>
+                                ${buildZoneButtonsHtml()}
+                                <input type="text" class="zone-input w-16 h-7 px-1.5 text-center text-xs font-bold uppercase rounded-lg border border-slate-300 focus:border-teal-500 focus:outline-none" value="${escapeHtml(item.zone)}" placeholder="自訂">
+                            </div>
+
                             <!-- Flat 與 同Flat編號 -->
                             <div class="grid grid-cols-12 gap-2">
                                 <div class="col-span-7 space-y-1">
@@ -1067,7 +1314,7 @@
                             </div>
 
                             <!-- Flat A-H 快速點擊按鈕 -->
-                            <div class="grid grid-cols-8 gap-1">
+                            <div class="flat-quick-wrap grid grid-cols-8 gap-1">
                                 ${flatButtonsHtml}
                             </div>
                         </div>
@@ -1122,7 +1369,9 @@
                     item,
                     rect: zoomCanvas.getBoundingClientRect(),
                     lastX: e.clientX,
-                    lastY: e.clientY
+                    lastY: e.clientY,
+                    cw: ZOOM_CANVAS_W,
+                    ch: ZOOM_CANVAS_H
                 };
             });
 
@@ -1133,7 +1382,9 @@
                     item,
                     rect: zoomCanvas.getBoundingClientRect(),
                     lastX: e.touches[0].clientX,
-                    lastY: e.touches[0].clientY
+                    lastY: e.touches[0].clientY,
+                    cw: ZOOM_CANVAS_W,
+                    ch: ZOOM_CANVAS_H
                 };
             }, { passive: true });
 
@@ -1164,24 +1415,8 @@
             });
 
             // 左轉 / 右轉 90°
-            card.querySelector('.rotate-left-btn').addEventListener('click', () => {
-                item.rotation = (item.rotation - 90 + 360) % 360;
-                item.rotatedPreviewCanvas = null;
-                const det = detectWhiteboardCenter(getPreviewSource(item));
-                item.centerX = det.cx;
-                item.centerY = det.cy;
-                renderCardCanvases(item);
-                refreshAllCardsAndSummary();
-            });
-            card.querySelector('.rotate-right-btn').addEventListener('click', () => {
-                item.rotation = (item.rotation + 90) % 360;
-                item.rotatedPreviewCanvas = null;
-                const det = detectWhiteboardCenter(getPreviewSource(item));
-                item.centerX = det.cx;
-                item.centerY = det.cy;
-                renderCardCanvases(item);
-                refreshAllCardsAndSummary();
-            });
+            card.querySelector('.rotate-left-btn').addEventListener('click', () => rotateItem(item, -90));
+            card.querySelector('.rotate-right-btn').addEventListener('click', () => rotateItem(item, 90));
 
             // 複製上一張位置
             card.querySelector('.copy-prev-btn').addEventListener('click', () => {
@@ -1192,6 +1427,7 @@
                 }
                 const prev = photoItems[idx - 1];
                 item.tower = prev.tower;
+                item.zone = prev.zone;
                 item.floor = prev.floor;
                 item.flat = prev.flat;
                 item.manualSeq = false;
@@ -1205,6 +1441,7 @@
                 if (idx !== -1) {
                     if (item.objectUrl) URL.revokeObjectURL(item.objectUrl);
                     item.rotatedPreviewCanvas = null;
+                    if (cardVisibilityObserver) cardVisibilityObserver.unobserve(card);
                     photoItems.splice(idx, 1);
                     unfilledFilterActiveUids.delete(item.uid);
                     card.remove();
@@ -1221,15 +1458,34 @@
                 refreshAllCardsAndSummary();
             });
             card.querySelector('.tower-dec-btn').addEventListener('click', () => {
-                const cur = parseInt(item.tower, 10);
-                item.tower = String(isNaN(cur) ? 1 : Math.max(1, cur - 1));
+                item.tower = stepTowerValue(item.tower, -1);
                 item.manualSeq = false;
                 refreshAllCardsAndSummary();
             });
             card.querySelector('.tower-inc-btn').addEventListener('click', () => {
-                const cur = parseInt(item.tower, 10);
-                item.tower = String(isNaN(cur) ? 1 : cur + 1);
+                item.tower = stepTowerValue(item.tower, 1);
                 item.manualSeq = false;
+                refreshAllCardsAndSummary();
+            });
+
+            // 區快捷按鈕與自訂欄位
+            card.querySelectorAll('.zone-quick-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    item.zone = btn.dataset.zone;
+                    item.manualSeq = false;
+                    refreshAllCardsAndSummary();
+                });
+            });
+            const zoneInput = card.querySelector('.zone-input');
+            zoneInput.addEventListener('input', () => {
+                item.zone = zoneInput.value.trim().toUpperCase().replace(/區$/, '');
+                item.manualSeq = false;
+                refreshAllCardsAndSummary();
+            });
+
+            // 漏氣開關
+            card.querySelector('.leak-toggle-btn').addEventListener('click', () => {
+                item.leak = !item.leak;
                 refreshAllCardsAndSummary();
             });
 
@@ -1241,14 +1497,12 @@
                 refreshAllCardsAndSummary();
             });
             card.querySelector('.floor-dec-btn').addEventListener('click', () => {
-                const cur = parseInt(item.floor, 10);
-                item.floor = String(isNaN(cur) ? 1 : cur - 1);
+                item.floor = stepFloorValue(item.floor, -1);
                 item.manualSeq = false;
                 refreshAllCardsAndSummary();
             });
             card.querySelector('.floor-inc-btn').addEventListener('click', () => {
-                const cur = parseInt(item.floor, 10);
-                item.floor = String(isNaN(cur) ? 1 : cur + 1);
+                item.floor = stepFloorValue(item.floor, 1);
                 item.manualSeq = false;
                 refreshAllCardsAndSummary();
             });
@@ -1282,12 +1536,13 @@
                     }
                 }
             });
-            card.querySelectorAll('.flat-quick-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    item.flat = btn.dataset.flat;
-                    item.manualSeq = false;
-                    refreshAllCardsAndSummary();
-                });
+            // Flat 快速按鈕以事件委派處理（按鈕數量可動態變更）
+            card.querySelector('.flat-quick-wrap').addEventListener('click', (e) => {
+                const btn = e.target.closest('.flat-quick-btn');
+                if (!btn) return;
+                item.flat = btn.dataset.flat;
+                item.manualSeq = false;
+                refreshAllCardsAndSummary();
             });
 
             // 同Flat編號手動微調欄位
@@ -1323,6 +1578,7 @@
                 uid: 1,
                 originalName: 'demo.jpg',
                 tower: '1',
+                zone: 'A',
                 floor: '12',
                 flat: 'A',
                 flatSeq: '1',
@@ -1339,6 +1595,7 @@
                 ? buildOutputFileName(firstTower, 'docx')
                 : buildOutputFileName('', 'docx');
             outputFilePreview.textContent = `將輸出：${previewName}（或 .pdf）`;
+            scheduleSave();
         }
 
         function updateExportSummary() {
@@ -1369,6 +1626,7 @@
             });
 
             const distinctUnits = unitCounts.size;
+            const leakUnitCount = new Set(photoItems.filter(p => p.leak && formatFlatText(p.flat)).map(getUnitKey)).size;
             const perPage = Math.max(1, parseInt(wordPhotosPerPageSelect.value, 10) || 1);
             const isSplit = splitTowerModeSelect.value === 'split';
 
@@ -1393,6 +1651,7 @@
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span>不同單位：<b class="text-emerald-700 text-sm">${distinctUnits}</b> 個</span>
                     <span>總編號數：<b class="text-blue-700 text-sm">${totalPhotos}</b> 張</span>
+                    <span>漏氣單位：<b class="${leakUnitCount ? 'text-red-600' : 'text-slate-500'} text-sm">${leakUnitCount}</b> 個</span>
                     <span>預估頁數：<b class="text-indigo-700">${totalWordPages}</b> 頁（${escapeHtml(fileCountText)}）</span>
                 </div>
                 <div class="mt-1.5 flex flex-wrap gap-1 max-h-20 overflow-y-auto pr-1">
@@ -1425,6 +1684,33 @@
 
                 const flatInput = card.querySelector('.flat-input');
                 if (flatInput && document.activeElement !== flatInput) flatInput.value = item.flat;
+
+                const zoneInputEl = card.querySelector('.zone-input');
+                const curZone = String(item.zone || '').toUpperCase();
+                const isQuickZone = QUICK_ZONES.includes(curZone);
+                if (zoneInputEl && document.activeElement !== zoneInputEl) zoneInputEl.value = isQuickZone ? '' : curZone;
+                card.querySelectorAll('.zone-quick-btn').forEach(btn => {
+                    const active = btn.dataset.zone === curZone;
+                    btn.classList.toggle('bg-teal-600', active);
+                    btn.classList.toggle('text-white', active);
+                    btn.classList.toggle('border-teal-600', active);
+                    btn.classList.toggle('bg-white', !active);
+                    btn.classList.toggle('text-slate-600', !active);
+                    btn.classList.toggle('border-slate-300', !active);
+                });
+
+                // 漏氣標記樣式
+                const leakBtn = card.querySelector('.leak-toggle-btn');
+                if (leakBtn) {
+                    leakBtn.classList.toggle('bg-red-600', !!item.leak);
+                    leakBtn.classList.toggle('text-white', !!item.leak);
+                    leakBtn.classList.toggle('border-red-600', !!item.leak);
+                    leakBtn.classList.toggle('bg-white', !item.leak);
+                    leakBtn.classList.toggle('text-red-600', !item.leak);
+                    leakBtn.classList.toggle('border-red-200', !item.leak);
+                }
+                card.classList.toggle('ring-2', !!item.leak);
+                card.classList.toggle('ring-red-400', !!item.leak);
 
                 const seqInput = card.querySelector('.seq-input');
                 if (seqInput && document.activeElement !== seqInput) seqInput.value = item.flatSeq;
@@ -1470,6 +1756,7 @@
             unfilledCountBadge.textContent = String(unfilledCount);
             updateGlobalPreviews();
             updateExportSummary();
+            if (fastMode.active) updateFastPanel();
         }
 
         // ==========================================
@@ -1484,6 +1771,49 @@
             });
         }
 
+        // 載入原圖後產生最長邊 PREVIEW_MAX_SIDE 的 JPEG 預覽圖，釋放原圖解碼記憶體
+        async function createPreviewImage(file) {
+            const fullUrl = URL.createObjectURL(file);
+            let full = null;
+            try {
+                full = await loadImageFromObjectUrl(fullUrl);
+                const fullW = full.naturalWidth || full.width;
+                const fullH = full.naturalHeight || full.height;
+                const scale = Math.min(1, PREVIEW_MAX_SIDE / Math.max(fullW, fullH));
+                if (scale >= 1) {
+                    return { img: full, objectUrl: fullUrl, fullW, fullH };
+                }
+
+                const c = document.createElement('canvas');
+                c.width = Math.max(1, Math.round(fullW * scale));
+                c.height = Math.max(1, Math.round(fullH * scale));
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, c.width, c.height);
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(full, 0, 0, c.width, c.height);
+                const blob = await new Promise((resolve, reject) => {
+                    c.toBlob(b => (b ? resolve(b) : reject(new Error('預覽圖產生失敗'))), 'image/jpeg', 0.9);
+                });
+                c.width = 1;
+                c.height = 1;
+                full.src = '';
+                URL.revokeObjectURL(fullUrl);
+
+                const previewUrl = URL.createObjectURL(blob);
+                try {
+                    const img = await loadImageFromObjectUrl(previewUrl);
+                    return { img, objectUrl: previewUrl, fullW, fullH };
+                } catch (err) {
+                    URL.revokeObjectURL(previewUrl);
+                    throw err;
+                }
+            } catch (err) {
+                URL.revokeObjectURL(fullUrl);
+                throw err;
+            }
+        }
+
         async function handleSelectedFiles(fileList) {
             const imageFiles = Array.from(fileList || [])
                 .filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|bmp|gif)$/i.test(f.name))
@@ -1495,27 +1825,34 @@
             }
 
             let addedCount = 0;
+            let restoredCount = 0;
             setLoadProgress(true, `正在載入 ${imageFiles.length} 張照片...`, 0, imageFiles.length);
 
             for (let i = 0; i < imageFiles.length; i++) {
                 const file = imageFiles[i];
-                const objectUrl = URL.createObjectURL(file);
                 try {
-                    const img = await loadImageFromObjectUrl(objectUrl);
+                    const { img, objectUrl, fullW, fullH } = await createPreviewImage(file);
                     const parsed = parseInfoFromFilename(file.name);
                     const det = detectWhiteboardCenter(img);
+                    const fileKey = getFileKey(file);
 
                     const item = {
                         uid: nextPhotoUid++,
                         file,
+                        fileKey,
                         objectUrl,
                         img,
+                        fullW,
+                        fullH,
                         originalName: file.name,
+                        parsed,
                         tower: parsed.tower,
+                        zone: parsed.zone,
                         floor: parsed.floor,
                         flat: parsed.flat,
                         flatSeq: '',
                         manualSeq: false,
+                        leak: false,
                         rotation: 0,
                         rotatedPreviewCanvas: null,
                         rotatedPreviewAngle: 0,
@@ -1523,16 +1860,20 @@
                         centerY: det.cy,
                         zoom: det.zoom,
                         contrastBoost: false,
-                        origDrawBox: null
+                        origDrawBox: null,
+                        _visible: !cardVisibilityObserver,
+                        _dirty: true
                     };
+
+                    if (applySavedState(item)) restoredCount++;
 
                     photoItems.push(item);
                     const card = createPhotoCard(item);
                     photoListContainer.appendChild(card);
+                    if (cardVisibilityObserver) cardVisibilityObserver.observe(card);
                     renderCardCanvases(item);
                     addedCount++;
                 } catch (err) {
-                    URL.revokeObjectURL(objectUrl);
                     console.warn('無法載入圖片:', file.name, err);
                 }
 
@@ -1549,7 +1890,8 @@
                 });
             }
             refreshAllCardsAndSummary();
-            showToast(`成功載入 ${addedCount} 張照片並自動定位白板！`, '📷');
+            const restoredText = restoredCount > 0 ? `，已還原 ${restoredCount} 張的填寫進度` : '';
+            showToast(`成功載入 ${addedCount} 張照片${restoredText}！`, '📷');
         }
 
         // ==========================================
@@ -1576,8 +1918,25 @@
         // 將單張照片（含旋轉角度）轉為適合 Word 或旋轉後 ZIP 的 JPEG 位元組與尺寸
         async function renderPhotoToJpegData(item, maxSidePx = 1400, quality = 0.86) {
             const rot = ((item.rotation % 360) + 360) % 360;
-            const origW = item.img.naturalWidth || item.img.width;
-            const origH = item.img.naturalHeight || item.img.height;
+
+            // 預覽圖解析度不足時，暫時重新讀取原檔（用完即釋放）
+            let source = item.img;
+            let tempUrl = null;
+            const previewMax = Math.max(item.img.naturalWidth || item.img.width, item.img.naturalHeight || item.img.height);
+            const fullMax = Math.max(item.fullW || 0, item.fullH || 0);
+            if (item.file && fullMax > previewMax && maxSidePx > previewMax) {
+                tempUrl = URL.createObjectURL(item.file);
+                try {
+                    source = await loadImageFromObjectUrl(tempUrl);
+                } catch (err) {
+                    URL.revokeObjectURL(tempUrl);
+                    tempUrl = null;
+                    source = item.img;
+                }
+            }
+
+            const origW = source.naturalWidth || source.width;
+            const origH = source.naturalHeight || source.height;
             const scale = Math.min(1, maxSidePx / Math.max(origW, origH));
             const drawW = Math.max(1, Math.round(origW * scale));
             const drawH = Math.max(1, Math.round(origH * scale));
@@ -1592,7 +1951,11 @@
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             ctx.translate(canvas.width / 2, canvas.height / 2);
             ctx.rotate((rot * Math.PI) / 180);
-            ctx.drawImage(item.img, -drawW / 2, -drawH / 2, drawW, drawH);
+            ctx.drawImage(source, -drawW / 2, -drawH / 2, drawW, drawH);
+            if (tempUrl) {
+                source.src = '';
+                URL.revokeObjectURL(tempUrl);
+            }
 
             const finalW = canvas.width;
             const finalH = canvas.height;
@@ -1634,7 +1997,7 @@
             }
         }
 
-        async function buildWordBlobForBatch(items, perPage, onItemProcessed) {
+        async function buildWordBlobForBatch(items, perPage, onItemProcessed, towerLabel = '', includeSummary = false) {
             const {
                 Document, Packer, Paragraph, TextRun, ImageRun,
                 AlignmentType, PageBreak, Table, TableRow, TableCell,
@@ -1663,13 +2026,13 @@
                 if ((i + 1) % 3 === 0) await sleep(0);
             }
 
-            const docChildren = [];
+            const docChildren = includeSummary ? buildWordSummaryChildren(buildUnitSummary(items), towerLabel) : [];
             const noBorder = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
             const cellBorders = { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder };
 
             for (let pStart = 0; pStart < prepared.length; pStart += perPage) {
                 const pageSlice = prepared.slice(pStart, pStart + perPage);
-                const isFirstPage = pStart === 0;
+                const isFirstPage = pStart === 0 && !includeSummary;
 
                 if (cfg.cols === 1) {
                     // 單欄排版（1 張 / 2 張 / 3 張 每頁）
@@ -1838,7 +2201,7 @@
                     const blob = await buildWordBlobForBatch(batch.items, perPage, () => {
                         donePhotos++;
                         setExportProgress(true, `產生 Word (${b + 1}/${batches.length})：${filename}`, donePhotos, totalPhotos);
-                    });
+                    }, batch.towerLabel, includeSummaryCheckbox.checked);
 
                     window.saveAs(blob, filename);
 
@@ -1897,7 +2260,7 @@
         }
 
         // 依每頁照片數產生 A4 直式等比例 PDF（不變形、自動分頁）
-        async function buildPdfBlobForBatch(items, perPage, onItemProcessed) {
+        async function buildPdfBlobForBatch(items, perPage, onItemProcessed, towerLabel = '', includeSummary = false) {
             const { jsPDF } = window.jspdf;
             const pdf = new jsPDF({
                 orientation: 'portrait',
@@ -1905,6 +2268,16 @@
                 format: 'a4',
                 compress: true
             });
+
+            // 單位總表頁（可能多頁），照片從下一頁開始
+            if (includeSummary) {
+                const summaryPages = renderSummaryPagesForPdf(buildUnitSummary(items), towerLabel);
+                summaryPages.forEach((dataUrl, idx) => {
+                    if (idx > 0) pdf.addPage('a4', 'portrait');
+                    pdf.addImage(dataUrl, 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+                });
+                if (items.length > 0) pdf.addPage('a4', 'portrait');
+            }
 
             const pageW = 210;
             const pageH = 297;
@@ -2016,7 +2389,7 @@
                     const blob = await buildPdfBlobForBatch(batch.items, perPage, () => {
                         donePhotos++;
                         setExportProgress(true, `產生 PDF (${b + 1}/${batches.length})：${filename}`, donePhotos, totalPhotos);
-                    });
+                    }, batch.towerLabel, includeSummaryCheckbox.checked);
 
                     window.saveAs(blob, filename);
 
@@ -2157,6 +2530,8 @@
                 item.rotatedPreviewCanvas = null;
             });
             photoItems = [];
+            rotatedPreviewLru = [];
+            if (cardVisibilityObserver) cardVisibilityObserver.disconnect();
             unfilledFilterActiveUids.clear();
             showOnlyUnfilled = false;
             filterUnfilledBtn.classList.remove('bg-amber-500', 'text-white', 'border-amber-600');
@@ -2287,7 +2662,834 @@
             showToast('已依輸出順序（Tower ➔ Floor ➔ Flat ➔ 編號）重新排列清單！', '⇅');
         });
 
+        // ==========================================
+        // 自動儲存填寫進度（只存填寫資料，不存照片本身）
+        // ==========================================
+        const STORAGE_KEY = 'wbtool.progress.v2';
+        const STORAGE_MAX_ENTRIES = 6000;
+        const STORAGE_MAX_AGE_MS = 120 * 24 * 3600 * 1000; // 120 天
+
+        function getFileKey(file) {
+            return `${file.webkitRelativePath || file.name}|${file.size}|${file.lastModified}`;
+        }
+
+        function loadSavedStore() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : null;
+                if (parsed && typeof parsed === 'object' && parsed.photos && typeof parsed.photos === 'object') {
+                    return { photos: parsed.photos, settings: parsed.settings || {} };
+                }
+            } catch (err) {
+                console.warn('讀取自動儲存資料失敗:', err);
+            }
+            return { photos: {}, settings: {} };
+        }
+
+        let savedStore = loadSavedStore();
+        let saveTimer = null;
+        let settingsRestored = false;
+
+        // 依檔案識別鍵還原已填資料，回傳是否有還原
+        function applySavedState(item) {
+            const s = savedStore.photos[item.fileKey];
+            if (!s) return false;
+            if (typeof s.t === 'string') item.tower = s.t;
+            if (typeof s.z === 'string') item.zone = s.z;
+            if (typeof s.f === 'string') item.floor = s.f;
+            if (typeof s.fl === 'string') item.flat = s.fl;
+            if (s.s) {
+                item.flatSeq = String(s.s);
+                item.manualSeq = true;
+            }
+            item.leak = !!s.l;
+            item.rotation = ((Number(s.r) || 0) % 360 + 360) % 360;
+            if (typeof s.cx === 'number') item.centerX = s.cx;
+            if (typeof s.cy === 'number') item.centerY = s.cy;
+            if (typeof s.zm === 'number') item.zoom = s.zm;
+            return true;
+        }
+
+        function collectSettings() {
+            return {
+                baseName: defaultBaseNameInput.value,
+                tag: selectedGlobalTag,
+                outputName: outputFileNameInput.value,
+                appendDate: appendDateCheckbox.checked,
+                split: splitTowerModeSelect.value,
+                perPage: wordPhotosPerPageSelect.value,
+                flatMax: flatMaxLetter,
+                summary: includeSummaryCheckbox.checked
+            };
+        }
+
+        function restoreSettings() {
+            const s = savedStore.settings || {};
+            const hasOption = (sel, v) => Array.from(sel.options).some(o => o.value === v);
+            if (typeof s.baseName === 'string') defaultBaseNameInput.value = s.baseName;
+            if (typeof s.tag === 'string' && Array.from(globalTagButtons).some(b => b.dataset.tag === s.tag)) selectedGlobalTag = s.tag;
+            if (typeof s.outputName === 'string') outputFileNameInput.value = s.outputName;
+            if (typeof s.appendDate === 'boolean') appendDateCheckbox.checked = s.appendDate;
+            if (typeof s.split === 'string' && hasOption(splitTowerModeSelect, s.split)) splitTowerModeSelect.value = s.split;
+            if (typeof s.perPage === 'string' && hasOption(wordPhotosPerPageSelect, s.perPage)) wordPhotosPerPageSelect.value = s.perPage;
+            if (typeof s.flatMax === 'string' && hasOption(flatMaxSelect, s.flatMax)) {
+                flatMaxLetter = s.flatMax;
+                flatMaxSelect.value = s.flatMax;
+            }
+            if (typeof s.summary === 'boolean') includeSummaryCheckbox.checked = s.summary;
+            settingsRestored = true;
+        }
+
+        function pruneSavedStore(aggressive) {
+            const now = Date.now();
+            const currentKeys = new Set(photoItems.map(p => p.fileKey));
+            let kept = Object.entries(savedStore.photos)
+                .filter(([k, v]) => currentKeys.has(k) || (now - (v.ts || 0)) < STORAGE_MAX_AGE_MS);
+            const limit = aggressive
+                ? Math.max(currentKeys.size, Math.floor(STORAGE_MAX_ENTRIES / 3))
+                : STORAGE_MAX_ENTRIES;
+            if (kept.length > limit) {
+                kept.sort((a, b) => (currentKeys.has(b[0]) - currentKeys.has(a[0])) || ((b[1].ts || 0) - (a[1].ts || 0)));
+                kept = kept.slice(0, limit);
+            }
+            savedStore.photos = Object.fromEntries(kept);
+        }
+
+        function saveNow() {
+            if (saveTimer) clearTimeout(saveTimer);
+            saveTimer = null;
+            if (!settingsRestored) return; // 初始化完成前不寫入，避免覆蓋已存設定
+            const now = Date.now();
+            const r4 = (n) => Math.round(n * 10000) / 10000;
+            photoItems.forEach(item => {
+                if (!item.fileKey) return;
+                savedStore.photos[item.fileKey] = {
+                    t: item.tower || '',
+                    z: item.zone || '',
+                    f: item.floor || '',
+                    fl: item.flat || '',
+                    s: item.manualSeq ? item.flatSeq : '',
+                    l: item.leak ? 1 : 0,
+                    r: item.rotation || 0,
+                    cx: r4(item.centerX),
+                    cy: r4(item.centerY),
+                    zm: r4(item.zoom || 2.2),
+                    ts: now
+                };
+            });
+            savedStore.settings = collectSettings();
+            pruneSavedStore(false);
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(savedStore));
+            } catch (err) {
+                pruneSavedStore(true);
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(savedStore));
+                } catch (err2) {
+                    console.warn('自動儲存失敗（瀏覽器儲存空間不足）:', err2);
+                }
+            }
+        }
+
+        function scheduleSave() {
+            if (saveTimer) clearTimeout(saveTimer);
+            saveTimer = setTimeout(saveNow, 600);
+        }
+
+        window.addEventListener('beforeunload', saveNow);
+
+        // ==========================================
+        // 快速填寫模式（單張大圖 + 大按鈕，以滑鼠操作為主）
+        // ==========================================
+        const FAST_ZOOM_W = 1200;
+        const FAST_ZOOM_H = 760;
+        const FAST_ORIG_W = 260;
+        const FAST_ORIG_H = 200;
+
+        const fastMode = {
+            active: false,
+            index: 0,
+            sticky: { tower: '', floor: '', zone: '' },
+            currentItem() {
+                return photoItems[this.index] || null;
+            },
+            currentUid() {
+                const it = this.currentItem();
+                return it ? it.uid : null;
+            }
+        };
+
+        const fastEls = {};
+        [
+            'fastOverlay', 'fastCounter', 'fastUnfilled', 'fastProgressBar', 'fastPrevBtn', 'fastNextBtn', 'fastCloseBtn',
+            'fastFileName', 'fastRotateLeftBtn', 'fastRotateRightBtn', 'fastZoomOutBtn', 'fastZoomLabel', 'fastZoomInBtn',
+            'fastRecenterBtn', 'fastBoostBtn', 'fastZoomContainer', 'fastZoomCanvas', 'fastOrigCanvas', 'fastTitlePreview',
+            'fastTowerDecBtn', 'fastTowerInput', 'fastTowerIncBtn', 'fastFloorDecBtn', 'fastFloorInput', 'fastFloorIncBtn',
+            'fastFloorQuick', 'fastZoneButtons', 'fastZoneInput', 'fastLeakBtn', 'fastFlatButtons', 'fastCustomFlatInput',
+            'fastCustomFlatBtn', 'fastStatusText', 'openFastModeBtn'
+        ].forEach(id => { fastEls[id] = document.getElementById(id); });
+
+        function countUnfilled() {
+            return photoItems.reduce((n, p) => n + (formatFlatText(p.flat) ? 0 : 1), 0);
+        }
+
+        function updateFastSticky(item) {
+            fastMode.sticky = { tower: item.tower || '', floor: item.floor || '', zone: item.zone || '' };
+        }
+
+        function buildFastFlatButtons() {
+            fastEls.fastFlatButtons.innerHTML = getQuickFlats().map(fl =>
+                `<button type="button" data-flat="${fl}" class="fast-flat-btn h-14 rounded-xl text-xl font-extrabold border-2 border-slate-200 bg-slate-50 text-slate-800 hover:bg-blue-600 hover:text-white hover:border-blue-600 transition">${fl}</button>`
+            ).join('');
+        }
+
+        function buildFastZoneButtons() {
+            fastEls.fastZoneButtons.innerHTML = QUICK_ZONES.map(z =>
+                `<button type="button" data-zone="${z}" class="fast-zone-btn h-10 px-3 rounded-lg text-sm font-bold border-2 border-slate-200 bg-white text-slate-700 hover:bg-teal-50 transition">${z ? z + '區' : '不分'}</button>`
+            ).join('');
+        }
+
+        function openFastMode() {
+            if (photoItems.length === 0) {
+                showToast('請先載入照片！', 'ℹ️');
+                return;
+            }
+            let start = photoItems.findIndex(p => !formatFlatText(p.flat));
+            if (start === -1) start = 0;
+            const prev = start > 0 ? photoItems[start - 1] : photoItems[start];
+            updateFastSticky(prev);
+
+            fastMode.active = true;
+            fastEls.fastOverlay.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+            buildFastFlatButtons();
+            buildFastZoneButtons();
+            goToFastIndex(start);
+        }
+
+        function closeFastMode() {
+            if (!fastMode.active) return;
+            fastMode.active = false;
+            fastEls.fastOverlay.classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+            const item = fastMode.currentItem();
+            refreshAllCardsAndSummary();
+            if (item) {
+                photoListContainer.querySelector(`[data-photo-uid="${item.uid}"]`)?.scrollIntoView({ block: 'center' });
+            }
+            saveNow();
+        }
+
+        // 切換到指定照片：已填的照片以其本身資料為準；未填的照片優先用檔名解析值，否則沿用上一張的 Tower / 樓層 / 區
+        function goToFastIndex(idx) {
+            if (photoItems.length === 0) {
+                closeFastMode();
+                return;
+            }
+            fastMode.index = clamp(idx, 0, photoItems.length - 1);
+            const item = fastMode.currentItem();
+            if (!formatFlatText(item.flat)) {
+                const parsed = item.parsed || {};
+                item.tower = parsed.tower || fastMode.sticky.tower || item.tower;
+                item.floor = parsed.floor || fastMode.sticky.floor || item.floor;
+                item.zone = parsed.zone || fastMode.sticky.zone || item.zone;
+                item.manualSeq = false;
+            }
+            updateFastSticky(item);
+            refreshAllCardsAndSummary();
+            renderFastCanvases();
+        }
+
+        function applyFastFlat(flatValue) {
+            const item = fastMode.currentItem();
+            const flat = formatFlatText(flatValue);
+            if (!item || !flat) return;
+            item.flat = flat;
+            item.manualSeq = false;
+            updateFastSticky(item);
+
+            if (fastMode.index < photoItems.length - 1) {
+                goToFastIndex(fastMode.index + 1);
+            } else {
+                refreshAllCardsAndSummary();
+                const left = countUnfilled();
+                showToast(left > 0 ? `已是最後一張，尚有 ${left} 張未填 Flat` : `全部 ${photoItems.length} 張照片已填寫完成！`, left > 0 ? 'ℹ️' : '🎉');
+            }
+        }
+
+        // 修改目前照片的 Tower / 樓層 / 區，並更新沿用值（之後的未填照片會沿用）
+        function setFastField(field, value) {
+            const item = fastMode.currentItem();
+            if (!item) return;
+            item[field] = value;
+            item.manualSeq = false;
+            updateFastSticky(item);
+            refreshAllCardsAndSummary();
+        }
+
+        function renderFastCanvases() {
+            if (!fastMode.active) return;
+            const item = fastMode.currentItem();
+            if (!item) return;
+            const view = drawZoomView(item, fastEls.fastZoomCanvas, FAST_ZOOM_W, FAST_ZOOM_H);
+            fastEls.fastZoomLabel.textContent = `${view.zoom.toFixed(1)}x`;
+            item.fastOrigBox = drawOrigView(view, fastEls.fastOrigCanvas, FAST_ORIG_W, FAST_ORIG_H);
+            fastEls.fastZoomCanvas.classList.toggle('contrast-boost', !!item.contrastBoost);
+            fastEls.fastBoostBtn.classList.toggle('bg-amber-400', !!item.contrastBoost);
+            fastEls.fastBoostBtn.classList.toggle('text-slate-900', !!item.contrastBoost);
+        }
+
+        function toggleClasses(el, on, onCls, offCls) {
+            onCls.forEach(c => el.classList.toggle(c, on));
+            offCls.forEach(c => el.classList.toggle(c, !on));
+        }
+
+        function updateFastPanel() {
+            if (!fastMode.active) return;
+            const item = fastMode.currentItem();
+            if (!item) return;
+            const total = photoItems.length;
+            const unfilled = countUnfilled();
+
+            fastEls.fastCounter.textContent = `第 ${fastMode.index + 1} / ${total} 張`;
+            fastEls.fastUnfilled.textContent = `未填 ${unfilled}`;
+            fastEls.fastProgressBar.style.width = `${total ? Math.round(((total - unfilled) / total) * 100) : 0}%`;
+            fastEls.fastFileName.textContent = `原檔：${item.originalName}`;
+            fastEls.fastFileName.title = item.originalName;
+            fastEls.fastTitlePreview.textContent = getWordPhotoTitle(item);
+            fastEls.fastPrevBtn.disabled = fastMode.index === 0;
+            fastEls.fastNextBtn.disabled = fastMode.index >= total - 1;
+
+            if (document.activeElement !== fastEls.fastTowerInput) fastEls.fastTowerInput.value = item.tower || '';
+            if (document.activeElement !== fastEls.fastFloorInput) fastEls.fastFloorInput.value = item.floor || '';
+
+            const curFloor = String(item.floor || '').trim().toLowerCase();
+            fastEls.fastFloorQuick.querySelectorAll('[data-floor]').forEach(btn => {
+                toggleClasses(btn, btn.dataset.floor.toLowerCase() === curFloor,
+                    ['bg-indigo-600', 'text-white', 'border-indigo-600'], ['bg-white', 'text-slate-700', 'border-slate-200']);
+            });
+
+            const curZone = String(item.zone || '').toUpperCase();
+            fastEls.fastZoneButtons.querySelectorAll('.fast-zone-btn').forEach(btn => {
+                toggleClasses(btn, btn.dataset.zone === curZone,
+                    ['bg-teal-600', 'text-white', 'border-teal-600'], ['bg-white', 'text-slate-700', 'border-slate-200']);
+            });
+            if (document.activeElement !== fastEls.fastZoneInput) {
+                fastEls.fastZoneInput.value = QUICK_ZONES.includes(curZone) ? '' : curZone;
+            }
+
+            toggleClasses(fastEls.fastLeakBtn, !!item.leak,
+                ['bg-red-600', 'text-white', 'border-red-600'], ['bg-white', 'text-red-600', 'border-red-300']);
+            fastEls.fastLeakBtn.textContent = item.leak ? '💨 漏氣（已標記，再按取消）' : '💨 漏氣：先按這裡，再按 Flat';
+
+            const curFlat = formatFlatText(item.flat);
+            fastEls.fastFlatButtons.querySelectorAll('.fast-flat-btn').forEach(btn => {
+                toggleClasses(btn, btn.dataset.flat === curFlat,
+                    ['bg-blue-600', 'text-white', 'border-blue-600'], ['bg-slate-50', 'text-slate-800', 'border-slate-200']);
+            });
+
+            fastEls.fastStatusText.textContent = curFlat
+                ? `此張已填：${getWordPhotoTitle(item)}${item.leak ? '（漏氣）' : ''}。按其他 Flat 可修改。`
+                : '按 Flat 按鈕後會自動跳到下一張。';
+        }
+
+        // 快速模式事件綁定
+        fastEls.openFastModeBtn.addEventListener('click', openFastMode);
+        fastEls.fastCloseBtn.addEventListener('click', closeFastMode);
+        fastEls.fastPrevBtn.addEventListener('click', () => goToFastIndex(fastMode.index - 1));
+        fastEls.fastNextBtn.addEventListener('click', () => goToFastIndex(fastMode.index + 1));
+
+        fastEls.fastFlatButtons.addEventListener('click', (e) => {
+            const btn = e.target.closest('.fast-flat-btn');
+            if (btn) applyFastFlat(btn.dataset.flat);
+        });
+        fastEls.fastCustomFlatBtn.addEventListener('click', () => {
+            const v = fastEls.fastCustomFlatInput.value.trim();
+            if (!v) {
+                showToast('請先輸入 Flat！', '⚠️');
+                return;
+            }
+            fastEls.fastCustomFlatInput.value = '';
+            applyFastFlat(v);
+        });
+        fastEls.fastCustomFlatInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                fastEls.fastCustomFlatBtn.click();
+            }
+        });
+
+        fastEls.fastLeakBtn.addEventListener('click', () => {
+            const item = fastMode.currentItem();
+            if (!item) return;
+            item.leak = !item.leak;
+            refreshAllCardsAndSummary();
+        });
+
+        fastEls.fastTowerDecBtn.addEventListener('click', () => setFastField('tower', stepTowerValue(fastMode.currentItem()?.tower, -1)));
+        fastEls.fastTowerIncBtn.addEventListener('click', () => setFastField('tower', stepTowerValue(fastMode.currentItem()?.tower, 1)));
+        fastEls.fastTowerInput.addEventListener('input', () => setFastField('tower', fastEls.fastTowerInput.value.trim()));
+        fastEls.fastFloorDecBtn.addEventListener('click', () => setFastField('floor', stepFloorValue(fastMode.currentItem()?.floor, -1)));
+        fastEls.fastFloorIncBtn.addEventListener('click', () => setFastField('floor', stepFloorValue(fastMode.currentItem()?.floor, 1)));
+        fastEls.fastFloorInput.addEventListener('input', () => setFastField('floor', fastEls.fastFloorInput.value.trim()));
+        fastEls.fastFloorQuick.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-floor]');
+            if (btn) setFastField('floor', btn.dataset.floor);
+        });
+        fastEls.fastZoneButtons.addEventListener('click', (e) => {
+            const btn = e.target.closest('.fast-zone-btn');
+            if (btn) setFastField('zone', btn.dataset.zone);
+        });
+        fastEls.fastZoneInput.addEventListener('input', () => {
+            setFastField('zone', fastEls.fastZoneInput.value.trim().toUpperCase().replace(/區$/, ''));
+        });
+
+        fastEls.fastRotateLeftBtn.addEventListener('click', () => {
+            const item = fastMode.currentItem();
+            if (item) rotateItem(item, -90);
+        });
+        fastEls.fastRotateRightBtn.addEventListener('click', () => {
+            const item = fastMode.currentItem();
+            if (item) rotateItem(item, 90);
+        });
+        fastEls.fastZoomInBtn.addEventListener('click', () => {
+            const item = fastMode.currentItem();
+            if (!item) return;
+            item.zoom = clamp((item.zoom || 2.2) * 1.25, 1.0, 8.0);
+            renderCardCanvases(item);
+        });
+        fastEls.fastZoomOutBtn.addEventListener('click', () => {
+            const item = fastMode.currentItem();
+            if (!item) return;
+            item.zoom = clamp((item.zoom || 2.2) / 1.25, 1.0, 8.0);
+            renderCardCanvases(item);
+        });
+        fastEls.fastRecenterBtn.addEventListener('click', () => {
+            const item = fastMode.currentItem();
+            if (!item) return;
+            const det = detectWhiteboardCenter(getPreviewSource(item));
+            item.centerX = det.cx;
+            item.centerY = det.cy;
+            item.zoom = det.zoom;
+            renderCardCanvases(item);
+        });
+        fastEls.fastBoostBtn.addEventListener('click', () => {
+            const item = fastMode.currentItem();
+            if (!item) return;
+            item.contrastBoost = !item.contrastBoost;
+            const card = photoListContainer.querySelector(`[data-photo-uid="${item.uid}"]`);
+            card?.querySelector('.zoom-canvas')?.classList.toggle('contrast-boost', item.contrastBoost);
+            renderFastCanvases();
+        });
+
+        fastEls.fastZoomContainer.addEventListener('wheel', (e) => {
+            const item = fastMode.currentItem();
+            if (!item) return;
+            e.preventDefault();
+            const factor = e.deltaY < 0 ? 1.15 : 0.87;
+            item.zoom = clamp((item.zoom || 2.2) * factor, 1.0, 8.0);
+            renderCardCanvases(item);
+        }, { passive: false });
+        fastEls.fastZoomContainer.addEventListener('mousedown', (e) => {
+            const item = fastMode.currentItem();
+            if (!item || e.button !== 0 || e.target === fastEls.fastOrigCanvas) return;
+            e.preventDefault();
+            activeDragState = {
+                item,
+                rect: fastEls.fastZoomCanvas.getBoundingClientRect(),
+                lastX: e.clientX,
+                lastY: e.clientY,
+                cw: FAST_ZOOM_W,
+                ch: FAST_ZOOM_H
+            };
+        });
+        fastEls.fastOrigCanvas.addEventListener('click', (e) => {
+            const item = fastMode.currentItem();
+            const box = item?.fastOrigBox;
+            if (!box) return;
+            const rect = fastEls.fastOrigCanvas.getBoundingClientRect();
+            const clickX = (e.clientX - rect.left) * (box.origCanvasW / rect.width);
+            const clickY = (e.clientY - rect.top) * (box.origCanvasH / rect.height);
+            item.centerX = clamp((clickX - box.offsetX) / box.drawW, 0, 1);
+            item.centerY = clamp((clickY - box.offsetY) / box.drawH, 0, 1);
+            renderCardCanvases(item);
+        });
+
+        // 快速模式鍵盤輔助：← / → 切換照片、Esc 離開（輸入框內不攔截）
+        document.addEventListener('keydown', (e) => {
+            if (!fastMode.active) return;
+            const tag = (document.activeElement?.tagName || '').toLowerCase();
+            const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                closeFastMode();
+            } else if (!typing && e.key === 'ArrowLeft') {
+                e.preventDefault();
+                goToFastIndex(fastMode.index - 1);
+            } else if (!typing && e.key === 'ArrowRight') {
+                e.preventDefault();
+                goToFastIndex(fastMode.index + 1);
+            }
+        });
+
+        // Flat 快速按鈕數量設定
+        flatMaxSelect.addEventListener('change', () => {
+            flatMaxLetter = flatMaxSelect.value;
+            photoListContainer.querySelectorAll('.flat-quick-wrap').forEach(wrap => {
+                wrap.innerHTML = buildFlatButtonsHtml();
+            });
+            if (fastMode.active) buildFastFlatButtons();
+            refreshAllCardsAndSummary();
+        });
+
+        includeSummaryCheckbox.addEventListener('change', scheduleSave);
+
+        // ==========================================
+        // 單位總表（文字總結 + 樓層 × 區 / Flat 矩陣）
+        // ==========================================
+        function sortNumericText(a, b) {
+            return String(a).localeCompare(String(b), undefined, { numeric: true });
+        }
+
+        function buildUnitSummary(items) {
+            const towerMap = new Map();
+            let totalPhotos = 0;
+            let totalUnfilled = 0;
+
+            items.forEach(item => {
+                totalPhotos++;
+                const towerLabel = formatTowerText(item.tower) || '未分類Tower';
+                if (!towerMap.has(towerLabel)) towerMap.set(towerLabel, { units: new Map(), unfilled: 0, sortItem: item });
+                const group = towerMap.get(towerLabel);
+                const flat = formatFlatText(item.flat);
+                if (!flat) {
+                    group.unfilled++;
+                    totalUnfilled++;
+                    return;
+                }
+                const key = getUnitKey(item);
+                if (!group.units.has(key)) {
+                    group.units.set(key, {
+                        zone: formatZoneText(item.zone),
+                        floorRaw: item.floor,
+                        floor: formatFloorText(item.floor) || '未填樓層',
+                        flat,
+                        count: 0,
+                        leak: false,
+                        title: getWordPhotoTitle(item),
+                        sortItem: item
+                    });
+                }
+                const unit = group.units.get(key);
+                unit.count++;
+                if (item.leak) unit.leak = true;
+            });
+
+            const towers = [];
+            const allLeakUnits = [];
+            let totalUnits = 0;
+
+            towerMap.forEach((group, towerLabel) => {
+                const units = Array.from(group.units.values()).sort((a, b) => compareItemsForExport(a.sortItem, b.sortItem));
+                const zones = Array.from(new Set(units.map(u => u.zone))).sort(sortNumericText);
+                const columns = [];
+                zones.forEach(zone => {
+                    Array.from(new Set(units.filter(u => u.zone === zone).map(u => u.flat)))
+                        .sort(sortNumericText)
+                        .forEach(flat => columns.push({ zone, flat }));
+                });
+
+                const floorMap = new Map();
+                units.forEach(u => {
+                    if (!floorMap.has(u.floor)) floorMap.set(u.floor, u.floorRaw);
+                });
+                const floors = Array.from(floorMap.entries())
+                    .sort((a, b) => {
+                        const fa = getFloorSortKey(a[1]);
+                        const fb = getFloorSortKey(b[1]);
+                        if (fa.rank !== fb.rank) return fa.rank - fb.rank;
+                        return sortNumericText(fa.sub, fb.sub);
+                    })
+                    .map(([label]) => label);
+
+                const cellMap = new Map();
+                units.forEach(u => cellMap.set(`${u.floor}||${u.zone}||${u.flat}`, u));
+
+                const leakUnits = units.filter(u => u.leak);
+                totalUnits += units.length;
+                leakUnits.forEach(u => allLeakUnits.push(u.title));
+
+                towers.push({
+                    towerLabel,
+                    sortItem: group.sortItem,
+                    hasZones: zones.some(z => z),
+                    zones,
+                    columns,
+                    floors,
+                    cellMap,
+                    unitCount: units.length,
+                    leakUnits,
+                    unfilled: group.unfilled
+                });
+            });
+
+            towers.sort((a, b) => compareItemsForExport(a.sortItem, b.sortItem));
+            return { towers, totalUnits, totalPhotos, totalUnfilled, leakTitles: allLeakUnits };
+        }
+
+        function getSummaryHeading(towerLabel) {
+            const name = outputFileNameInput.value.trim() || '工程相片報告';
+            return towerLabel ? `${towerLabel} ${name} — 單位總表` : `${name} — 單位總表`;
+        }
+
+        // 文字總結（回傳多行文字）
+        function getSummaryTextLines(summary) {
+            const lines = [];
+            lines.push(`日期：${getTodayStr()}`);
+            lines.push(`本次共測試 ${summary.totalUnits} 個單位（共 ${summary.totalPhotos} 張照片）。`);
+            if (summary.leakTitles.length > 0) {
+                lines.push(`漏氣單位：${summary.leakTitles.length} 個 — ${summary.leakTitles.join('、')}`);
+            } else {
+                lines.push('漏氣單位：0 個（全部正常）。');
+            }
+            if (summary.totalUnfilled > 0) {
+                lines.push(`另有 ${summary.totalUnfilled} 張照片未填 Flat，未計入統計。`);
+            }
+            return lines;
+        }
+
+        function getZoneHeaderLabel(zone) {
+            return zone || '不分區';
+        }
+
+        // ---------- Word 版總表 ----------
+        function buildWordSummaryChildren(summary, towerLabel) {
+            const {
+                Paragraph, TextRun, AlignmentType, Table, TableRow, TableCell,
+                WidthType, BorderStyle, VerticalAlign, ShadingType
+            } = window.docx;
+            const FONT = 'Microsoft JhengHei';
+            const children = [];
+
+            children.push(new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { before: 0, after: 200 },
+                children: [new TextRun({ text: getSummaryHeading(towerLabel), bold: true, size: 32, font: FONT })]
+            }));
+
+            getSummaryTextLines(summary).forEach((line, idx) => {
+                const isLeakLine = line.startsWith('漏氣單位') && summary.leakTitles.length > 0;
+                children.push(new Paragraph({
+                    spacing: { before: 0, after: 80 },
+                    children: [new TextRun({ text: line, size: 22, font: FONT, bold: idx > 0 && idx < 3, color: isLeakLine ? 'DC2626' : '1E293B' })]
+                }));
+            });
+
+            const border = { style: BorderStyle.SINGLE, size: 4, color: '94A3B8' };
+            const borders = { top: border, bottom: border, left: border, right: border };
+
+            const textCell = (text, opts = {}) => new TableCell({
+                borders,
+                columnSpan: opts.span || 1,
+                verticalAlign: VerticalAlign.CENTER,
+                shading: opts.fill ? { type: ShadingType.CLEAR, color: 'auto', fill: opts.fill } : undefined,
+                margins: { top: 30, bottom: 30, left: 40, right: 40 },
+                children: [new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    children: [new TextRun({ text, bold: !!opts.bold, size: opts.size || 18, color: opts.color || '1E293B', font: FONT })]
+                })]
+            });
+
+            summary.towers.forEach(tower => {
+                children.push(new Paragraph({
+                    spacing: { before: 240, after: 100 },
+                    children: [new TextRun({
+                        text: `${tower.towerLabel}：${tower.unitCount} 個單位，漏氣 ${tower.leakUnits.length} 個${tower.unfilled ? `（未填 Flat ${tower.unfilled} 張）` : ''}`,
+                        bold: true, size: 24, font: FONT
+                    })]
+                }));
+
+                if (tower.columns.length === 0) {
+                    children.push(new Paragraph({ children: [new TextRun({ text: '（沒有已填 Flat 的照片）', size: 20, font: FONT, color: '64748B' })] }));
+                    return;
+                }
+
+                const cellSize = tower.columns.length > 16 ? 14 : 18;
+                const rows = [];
+                if (tower.hasZones) {
+                    const zoneCells = [textCell('', { fill: 'E2E8F0' })];
+                    tower.zones.forEach(zone => {
+                        const span = tower.columns.filter(c => c.zone === zone).length;
+                        zoneCells.push(textCell(getZoneHeaderLabel(zone), { span, bold: true, fill: 'CCFBF1', size: cellSize }));
+                    });
+                    rows.push(new TableRow({ tableHeader: true, children: zoneCells }));
+                }
+                rows.push(new TableRow({
+                    tableHeader: true,
+                    children: [
+                        textCell('樓層', { bold: true, fill: 'E2E8F0', size: cellSize }),
+                        ...tower.columns.map(c => textCell(c.flat, { bold: true, fill: 'E2E8F0', size: cellSize }))
+                    ]
+                }));
+                tower.floors.forEach(floor => {
+                    const cells = [textCell(floor, { bold: true, fill: 'F8FAFC', size: cellSize })];
+                    tower.columns.forEach(c => {
+                        const unit = tower.cellMap.get(`${floor}||${c.zone}||${c.flat}`);
+                        if (!unit) cells.push(textCell('', { size: cellSize }));
+                        else if (unit.leak) cells.push(textCell('漏氣', { bold: true, color: 'DC2626', fill: 'FEE2E2', size: cellSize }));
+                        else cells.push(textCell('✓', { bold: true, color: '059669', size: cellSize }));
+                    });
+                    rows.push(new TableRow({ cantSplit: true, children: cells }));
+                });
+
+                children.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows }));
+            });
+
+            children.push(new Paragraph({
+                spacing: { before: 160 },
+                children: [new TextRun({ text: '圖例：✓ = 已測試正常；漏氣 = 該單位至少一張照片標記漏氣；空白 = 沒有此單位的照片。', size: 18, font: FONT, color: '64748B' })]
+            }));
+            return children;
+        }
+
+        // ---------- PDF 版總表（以畫布繪製，確保中文正常顯示） ----------
+        function renderSummaryPagesForPdf(summary, towerLabel) {
+            const pxPerMm = 6; // 約 152 DPI
+            const pageW = 210, pageH = 297, margin = 12.7;
+            const W = Math.round(pageW * pxPerMm);
+            const H = Math.round(pageH * pxPerMm);
+            const M = margin * pxPerMm;
+            const usableW = W - M * 2;
+            const FONT = '"Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif';
+            const pages = [];
+
+            let canvas, ctx, y;
+            const newPage = () => {
+                if (canvas) pages.push(canvas.toDataURL('image/png'));
+                canvas = document.createElement('canvas');
+                canvas.width = W;
+                canvas.height = H;
+                ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, W, H);
+                ctx.textBaseline = 'middle';
+                y = M;
+            };
+            const ensure = (needPx) => {
+                if (y + needPx > H - M) newPage();
+            };
+            const wrapText = (text, maxW) => {
+                const out = [];
+                let line = '';
+                for (const ch of String(text)) {
+                    if (ctx.measureText(line + ch).width > maxW && line) {
+                        out.push(line);
+                        line = ch;
+                    } else {
+                        line += ch;
+                    }
+                }
+                if (line) out.push(line);
+                return out;
+            };
+            const writeLines = (text, sizeMm, opts = {}) => {
+                const px = sizeMm * pxPerMm;
+                ctx.font = `${opts.bold ? 700 : 400} ${px}px ${FONT}`;
+                ctx.fillStyle = opts.color || '#1e293b';
+                ctx.textAlign = opts.center ? 'center' : 'left';
+                wrapText(text, usableW).forEach(line => {
+                    ensure(px * 1.5);
+                    ctx.fillText(line, opts.center ? W / 2 : M, y + px * 0.75);
+                    y += px * 1.5;
+                });
+            };
+
+            newPage();
+            writeLines(getSummaryHeading(towerLabel), 6, { bold: true, center: true });
+            y += 2 * pxPerMm;
+            getSummaryTextLines(summary).forEach((line, idx) => {
+                const isLeakLine = line.startsWith('漏氣單位') && summary.leakTitles.length > 0;
+                writeLines(line, 3.6, { bold: idx > 0 && idx < 3, color: isLeakLine ? '#dc2626' : '#1e293b' });
+            });
+
+            summary.towers.forEach(tower => {
+                y += 3 * pxPerMm;
+                writeLines(`${tower.towerLabel}：${tower.unitCount} 個單位，漏氣 ${tower.leakUnits.length} 個${tower.unfilled ? `（未填 Flat ${tower.unfilled} 張）` : ''}`, 4, { bold: true });
+                if (tower.columns.length === 0) {
+                    writeLines('（沒有已填 Flat 的照片）', 3.4, { color: '#64748b' });
+                    return;
+                }
+
+                const floorColW = 26 * pxPerMm;
+                const colW = Math.min(16 * pxPerMm, (usableW - floorColW) / tower.columns.length);
+                const tableW = floorColW + colW * tower.columns.length;
+                const x0 = M + (usableW - tableW) / 2;
+                const rowH = 7 * pxPerMm;
+                const fontPx = Math.min(3.4 * pxPerMm, colW * 0.42);
+
+                const drawCell = (x, cy, w, text, opts = {}) => {
+                    if (opts.fill) {
+                        ctx.fillStyle = opts.fill;
+                        ctx.fillRect(x, cy, w, rowH);
+                    }
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(x, cy, w, rowH);
+                    if (text) {
+                        ctx.font = `${opts.bold ? 700 : 400} ${fontPx}px ${FONT}`;
+                        ctx.fillStyle = opts.color || '#1e293b';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(text, x + w / 2, cy + rowH / 2, w - 4);
+                    }
+                };
+                const drawHeader = () => {
+                    if (tower.hasZones) {
+                        ensure(rowH * 3);
+                        drawCell(x0, y, floorColW, '', { fill: '#e2e8f0' });
+                        let x = x0 + floorColW;
+                        tower.zones.forEach(zone => {
+                            const span = tower.columns.filter(c => c.zone === zone).length;
+                            drawCell(x, y, colW * span, getZoneHeaderLabel(zone), { bold: true, fill: '#ccfbf1' });
+                            x += colW * span;
+                        });
+                        y += rowH;
+                    } else {
+                        ensure(rowH * 2);
+                    }
+                    drawCell(x0, y, floorColW, '樓層', { bold: true, fill: '#e2e8f0' });
+                    tower.columns.forEach((c, i) => drawCell(x0 + floorColW + colW * i, y, colW, c.flat, { bold: true, fill: '#e2e8f0' }));
+                    y += rowH;
+                };
+
+                drawHeader();
+                tower.floors.forEach(floor => {
+                    if (y + rowH > H - M) {
+                        newPage();
+                        drawHeader();
+                    }
+                    drawCell(x0, y, floorColW, floor, { bold: true, fill: '#f8fafc' });
+                    tower.columns.forEach((c, i) => {
+                        const unit = tower.cellMap.get(`${floor}||${c.zone}||${c.flat}`);
+                        const x = x0 + floorColW + colW * i;
+                        if (!unit) drawCell(x, y, colW, '');
+                        else if (unit.leak) drawCell(x, y, colW, '漏氣', { bold: true, color: '#dc2626', fill: '#fee2e2' });
+                        else drawCell(x, y, colW, '✓', { bold: true, color: '#059669' });
+                    });
+                    y += rowH;
+                });
+            });
+
+            y += 3 * pxPerMm;
+            writeLines('圖例：✓ = 已測試正常；漏氣 = 該單位至少一張照片標記漏氣；空白 = 沒有此單位的照片。', 3, { color: '#64748b' });
+
+            pages.push(canvas.toDataURL('image/png'));
+            canvas.width = 1;
+            canvas.height = 1;
+            return pages;
+        }
+
         // 初始化預覽狀態
+        restoreSettings();
         updateGlobalTagButtonStyles();
         updateGlobalPreviews();
         updateExportSummary();
