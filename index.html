@@ -101,7 +101,7 @@
                 </div>
                 <div id="fastZoomContainer" class="zoom-canvas-container relative flex-1 min-h-[300px] bg-black rounded-xl overflow-hidden">
                     <canvas id="fastZoomCanvas" class="absolute inset-0 w-full h-full object-contain"></canvas>
-                    <div class="absolute left-2 bottom-2 bg-slate-900/85 p-1 rounded-lg border border-slate-700" title="點擊原圖定位放大範圍">
+                    <div id="fastOrigWrap" class="absolute left-2 bottom-2 bg-slate-900/85 p-1 rounded-lg border border-slate-700" title="點擊原圖定位放大範圍">
                         <canvas id="fastOrigCanvas" class="block cursor-crosshair" style="width: 208px; height: 160px;"></canvas>
                     </div>
                 </div>
@@ -248,8 +248,8 @@
 
                 <div class="mt-4 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
                     <div class="text-slate-500">ZIP 內單張照片改名預覽：</div>
-                    <div id="zipNamePreview" class="font-mono font-bold text-blue-700 break-all">工程相片_Tower1_12F_A-1.jpg</div>
-                    <div class="text-slate-400 text-[11px]">* Word 內文只顯示 <span class="font-semibold text-slate-600">Tower1 12F A</span>（不含預設名、Tag 及編號）</div>
+                    <div id="zipNamePreview" class="font-mono font-bold text-blue-700 break-all">工程相片_Tower1_A區_12F_A-1.jpg</div>
+                    <div class="text-slate-400 text-[11px]">* Word 內文只顯示 <span class="font-semibold text-slate-600">Tower1 A區 12F A</span>（不含預設名、Tag 及編號）</div>
                 </div>
             </div>
 
@@ -444,9 +444,14 @@
         let nextPhotoUid = 1;
         let clearConfirmArmed = false;
         let clearConfirmTimer = null;
+        let isLoadingFiles = false;
+        let isExporting = false;
+        let bgCardsDirty = false;
 
-        // 單一全域拖曳狀態（支援滑鼠左鍵與觸控平移，避免每張照片重複綁定 window 監聽器）
+        // 單一全域拖曳狀態（支援滑鼠左鍵與觸控平移，以 requestAnimationFrame 節流避免每像素重繪）
         let activeDragState = null;
+        let dragRafId = null;
+        let pendingDragPos = null;
 
         // 放大畫布尺寸常數
         const ZOOM_CANVAS_W = 540;
@@ -464,8 +469,11 @@
             return { zoom, scale, visW, visH };
         }
 
-        function handlePointerMove(clientX, clientY) {
-            if (!activeDragState) return;
+        function applyPendingDrag() {
+            dragRafId = null;
+            if (!activeDragState || !pendingDragPos) return;
+            const { clientX, clientY } = pendingDragPos;
+            pendingDragPos = null;
             const { item, rect } = activeDragState;
             if (!rect || rect.width <= 0 || rect.height <= 0) return;
             const cw = activeDragState.cw || ZOOM_CANVAS_W;
@@ -480,6 +488,7 @@
             const deltaClientY = clientY - activeDragState.lastY;
             activeDragState.lastX = clientX;
             activeDragState.lastY = clientY;
+            if (deltaClientX === 0 && deltaClientY === 0) return;
 
             // 依畫布實際顯示比例（含 object-contain 留邊）換算成原圖像素位移，達到與滑鼠 1:1 貼合平移
             const displayScale = Math.min(rect.width / cw, rect.height / ch) || 1;
@@ -492,23 +501,41 @@
             if (visH < srcH) {
                 item.centerY = clamp(item.centerY - (canvasDy / scale) / srcH, 0, 1);
             }
-            renderCardCanvases(item);
+            activeDragState.moved = true;
+            renderCardCanvases(item, { skipSave: true });
+        }
+
+        function handlePointerMove(clientX, clientY) {
+            if (!activeDragState) return;
+            pendingDragPos = { clientX, clientY };
+            if (!dragRafId) {
+                dragRafId = requestAnimationFrame(applyPendingDrag);
+            }
+        }
+
+        function finishActiveDrag() {
+            if (!activeDragState) return;
+            if (dragRafId) {
+                cancelAnimationFrame(dragRafId);
+                dragRafId = null;
+            }
+            if (pendingDragPos) applyPendingDrag();
+            const moved = activeDragState.moved;
+            activeDragState = null;
+            if (moved) scheduleSave();
         }
 
         window.addEventListener('mousemove', (e) => {
             handlePointerMove(e.clientX, e.clientY);
         });
-        window.addEventListener('mouseup', () => {
-            activeDragState = null;
-        });
+        window.addEventListener('mouseup', finishActiveDrag);
         window.addEventListener('touchmove', (e) => {
             if (!activeDragState || e.touches.length !== 1) return;
             e.preventDefault();
             handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
         }, { passive: false });
-        window.addEventListener('touchend', () => {
-            activeDragState = null;
-        });
+        window.addEventListener('touchend', finishActiveDrag);
+        window.addEventListener('touchcancel', finishActiveDrag);
 
         // ==========================================
         // DOM 元素參照
@@ -758,10 +785,10 @@
                 zone = zoneMatch[1].toUpperCase();
             }
 
-            // 1. 解析 Tower（支援 Tower1, Tower 2, T1, Blk 3, _T2_ 等）
+            // 1. 解析 Tower（支援 Tower1, Tower 2, T1, T1A, Blk 3, _T2_ 等）
             const towerMatch =
                 stem.match(/(?:^|[^a-zA-Z0-9])(?:tower|blk|block)[\s_-]*(\d+[a-z]?)(?=$|[^a-zA-Z0-9])/i) ||
-                stem.match(/(?:^|[^a-zA-Z0-9])T(\d+)(?=$|[^a-zA-Z0-9])/i);
+                stem.match(/(?:^|[^a-zA-Z0-9])T(\d+[a-z]?)(?=$|[^a-zA-Z0-9])/i);
             if (towerMatch) {
                 tower = towerMatch[1].toUpperCase();
             }
@@ -785,17 +812,30 @@
             if (flatExplicit) {
                 flat = flatExplicit[1].toUpperCase();
             } else {
-                // 檢查如 Tower1_12F_A 或 12F_A-1 或 Podium_B
-                // 若樓層後已有 F（如 12F_F），則候選字母 F 視為 Flat F；若無 F（如 12_F），F 視為樓層字尾
-                const flatAfterFloor = stem.match(/(?:\d{1,3}|podium|transfer[\s_-]*plate|tp|g|b\d+|r)(\s*\/?\s*f)?[\s_-]+([A-Z])(\d?)(?=(?:-\d+)?$|(?:-\d+)?[^a-zA-Z])/i);
-                if (flatAfterFloor) {
-                    const hadFloorF = !!flatAfterFloor[1];
-                    const candidate = flatAfterFloor[2].toUpperCase();
-                    const followedByDigit = !!flatAfterFloor[3];
-                    const isTowerToken = candidate === 'T' && followedByDigit;
-                    const isFloorSuffix = candidate === 'F' && !hadFloorF;
-                    if (!isTowerToken && !isFloorSuffix) {
+                // 先移除已辨識的 Tower 與 區 片段，避免 Tower1_A區_12F_B 把 1_A 誤當成 Flat A
+                const stemForFlat = stem
+                    .replace(/(?:^|[^a-zA-Z0-9])(?:tower|blk|block)[\s_-]*\d+[a-z]?(?=$|[^a-zA-Z0-9])/ig, ' ')
+                    .replace(/(?:^|[^a-zA-Z0-9])T\d+[a-z]?(?=$|[^a-zA-Z0-9])/ig, ' ')
+                    .replace(/[A-Za-z0-9]{1,3}\s*區/g, ' ')
+                    .replace(/(?:^|[^a-zA-Z0-9])zone[\s_-]*[A-Za-z0-9]{1,3}(?=$|[^a-zA-Z0-9])/ig, ' ');
+
+                // 優先匹配「明確樓層（含 F / Podium / Transfer Plate / TP）」之後的 Flat，再退回一般數字樓層
+                const explicitFloorFlat = stemForFlat.match(/(?:(?:\d{1,3}|g|b\d+|lg\d*|ug\d*|m|r)\s*\/?\s*f|podium|transfer[\s_-]*plate|tp)[\s_-]+([A-Z])(\d?)(?!\s*區)(?=(?:-\d+)?$|(?:-\d+)?[^a-zA-Z])/i);
+                if (explicitFloorFlat) {
+                    const candidate = explicitFloorFlat[1].toUpperCase();
+                    const followedByDigit = !!explicitFloorFlat[2];
+                    if (!(candidate === 'T' && followedByDigit)) {
                         flat = candidate;
+                    }
+                } else {
+                    // 檢查如 12_A（若無 F 字尾，單獨的 F 視為樓層字尾而非 Flat F）
+                    const flatAfterFloor = stemForFlat.match(/(?:^|[^a-zA-Z0-9])(?:\d{1,3}|g|b\d+|r)[\s_-]+([A-Z])(\d?)(?!\s*區)(?=(?:-\d+)?$|(?:-\d+)?[^a-zA-Z])/i);
+                    if (flatAfterFloor) {
+                        const candidate = flatAfterFloor[1].toUpperCase();
+                        const followedByDigit = !!flatAfterFloor[2];
+                        if (!(candidate === 'T' && followedByDigit) && candidate !== 'F') {
+                            flat = candidate;
+                        }
                     }
                 }
             }
@@ -894,13 +934,30 @@
                 if (list.length <= 1) {
                     if (!list[0].manualSeq) list[0].flatSeq = '';
                 } else {
-                    list.forEach((item, idx) => {
+                    const usedManual = new Set(
+                        list.filter(it => it.manualSeq && it.flatSeq).map(it => String(it.flatSeq).trim())
+                    );
+                    let nextNum = 1;
+                    list.forEach(item => {
                         if (!item.manualSeq) {
-                            item.flatSeq = String(idx + 1);
+                            while (usedManual.has(String(nextNum))) nextNum++;
+                            item.flatSeq = String(nextNum++);
                         }
                     });
                 }
             });
+        }
+
+        // 釋放單張照片的旋轉預覽畫布並從 LRU 移除，避免記憶體洩漏
+        function releaseRotatedPreview(item) {
+            if (!item) return;
+            if (item.rotatedPreviewCanvas) {
+                item.rotatedPreviewCanvas.width = 1;
+                item.rotatedPreviewCanvas.height = 1;
+                item.rotatedPreviewCanvas = null;
+            }
+            const idx = rotatedPreviewLru.indexOf(item);
+            if (idx !== -1) rotatedPreviewLru.splice(idx, 1);
         }
 
         // ==========================================
@@ -936,7 +993,8 @@
             item.rotatedPreviewAngle = rot;
 
             // 只保留最近使用的旋轉預覽畫布，避免大量旋轉照片佔用過多記憶體
-            rotatedPreviewLru = rotatedPreviewLru.filter(it => it !== item);
+            const existingIdx = rotatedPreviewLru.indexOf(item);
+            if (existingIdx !== -1) rotatedPreviewLru.splice(existingIdx, 1);
             rotatedPreviewLru.push(item);
             while (rotatedPreviewLru.length > ROTATED_PREVIEW_CACHE_MAX) {
                 const old = rotatedPreviewLru.shift();
@@ -1106,13 +1164,21 @@
             return { offsetX, offsetY, drawW, drawH, origCanvasW: OW, origCanvasH: OH };
         }
 
-        function renderCardCanvases(item) {
-            if (typeof fastMode !== 'undefined' && fastMode.active && fastMode.currentUid() === item.uid) {
+        function renderCardCanvases(item, opts = {}) {
+            const isFastActive = typeof fastMode !== 'undefined' && fastMode.active;
+            if (isFastActive && fastMode.currentUid() === item.uid) {
                 renderFastCanvases();
             }
-            scheduleSave();
+            if (!opts.skipSave) scheduleSave();
 
-            const card = photoListContainer.querySelector(`[data-photo-uid="${item.uid}"]`);
+            // 快速模式遮住背景清單時延後背景卡片重繪，離開快速模式再補畫
+            if (isFastActive) {
+                item._dirty = true;
+                return;
+            }
+
+            const els = item._els;
+            const card = els ? els.card : photoListContainer.querySelector(`[data-photo-uid="${item.uid}"]`);
             if (!card) return;
             // 卡片不在畫面附近時延後繪製，節省大量照片時的記憶體
             if (!item._visible) {
@@ -1121,10 +1187,13 @@
             }
             item._dirty = false;
 
-            const view = drawZoomView(item, card.querySelector('.zoom-canvas'), ZOOM_CANVAS_W, ZOOM_CANVAS_H);
-            const zoomLabel = card.querySelector('.zoom-level-label');
+            const zoomCanvas = els ? els.zoomCanvas : card.querySelector('.zoom-canvas');
+            const origCanvas = els ? els.origCanvas : card.querySelector('.orig-canvas');
+            const zoomLabel = els ? els.zoomLabel : card.querySelector('.zoom-level-label');
+
+            const view = drawZoomView(item, zoomCanvas, ZOOM_CANVAS_W, ZOOM_CANVAS_H);
             if (zoomLabel) zoomLabel.textContent = `${view.zoom.toFixed(1)}x`;
-            item.origDrawBox = drawOrigView(view, card.querySelector('.orig-canvas'), 240, 240);
+            item.origDrawBox = drawOrigView(view, origCanvas, 240, 240);
         }
 
         // 卡片離開畫面時釋放畫布記憶體（畫布以 CSS aspect-ratio 固定高度，避免版面跳動）
@@ -1143,7 +1212,7 @@
                     if (!item) return;
                     if (entry.isIntersecting) {
                         item._visible = true;
-                        if (item._dirty !== false) renderCardCanvases(item);
+                        if (item._dirty !== false) renderCardCanvases(item, { skipSave: true });
                     } else {
                         item._visible = false;
                         item._dirty = true;
@@ -1156,7 +1225,7 @@
         // 旋轉單張照片（卡片與快速模式共用）
         function rotateItem(item, delta) {
             item.rotation = ((item.rotation + delta) % 360 + 360) % 360;
-            item.rotatedPreviewCanvas = null;
+            releaseRotatedPreview(item);
             const det = detectWhiteboardCenter(getPreviewSource(item));
             item.centerX = det.cx;
             item.centerY = det.cy;
@@ -1334,10 +1403,38 @@
                 </div>
             `;
 
-            // 綁定互動事件
+            // 綁定互動事件並快取卡片 DOM 參照（避免大量照片時重複 querySelector）
             const origCanvas = card.querySelector('.orig-canvas');
             const zoomContainer = card.querySelector('.zoom-canvas-container');
             const zoomCanvas = card.querySelector('.zoom-canvas');
+            const boostBtn = card.querySelector('.boost-btn');
+            const towerInput = card.querySelector('.tower-input');
+            const zoneInput = card.querySelector('.zone-input');
+            const floorInput = card.querySelector('.floor-input');
+            const flatInput = card.querySelector('.flat-input');
+            const seqInput = card.querySelector('.seq-input');
+            const flatQuickWrap = card.querySelector('.flat-quick-wrap');
+
+            item._els = {
+                card,
+                idxBadge: card.querySelector('.photo-index-badge'),
+                origCanvas,
+                zoomCanvas,
+                zoomLabel: card.querySelector('.zoom-level-label'),
+                boostBtn,
+                leakBtn: card.querySelector('.leak-toggle-btn'),
+                towerInput,
+                floorInput,
+                zoneInput,
+                flatInput,
+                seqInput,
+                wordPreview: card.querySelector('.word-title-preview'),
+                zipPreview: card.querySelector('.zip-file-preview'),
+                zoneBtns: Array.from(card.querySelectorAll('.zone-quick-btn')),
+                floorBtns: Array.from(card.querySelectorAll('.floor-quick-btn')),
+                flatQuickWrap,
+                flatBtns: Array.from(flatQuickWrap.querySelectorAll('.flat-quick-btn'))
+            };
 
             // 點擊原圖移動放大焦點
             origCanvas.addEventListener('click', (e) => {
@@ -1404,14 +1501,9 @@
                 item.zoom = det.zoom;
                 renderCardCanvases(item);
             });
-            const boostBtn = card.querySelector('.boost-btn');
             boostBtn.addEventListener('click', () => {
                 item.contrastBoost = !item.contrastBoost;
-                zoomCanvas.classList.toggle('contrast-boost', item.contrastBoost);
-                boostBtn.classList.toggle('bg-amber-400', item.contrastBoost);
-                boostBtn.classList.toggle('text-slate-900', item.contrastBoost);
-                boostBtn.classList.toggle('bg-slate-700', !item.contrastBoost);
-                boostBtn.classList.toggle('text-slate-200', !item.contrastBoost);
+                syncCardBoostButton(item);
             });
 
             // 左轉 / 右轉 90°
@@ -1430,6 +1522,11 @@
                 item.zone = prev.zone;
                 item.floor = prev.floor;
                 item.flat = prev.flat;
+                if (item._stickyApplied) {
+                    item._stickyApplied.tower = false;
+                    item._stickyApplied.zone = false;
+                    item._stickyApplied.floor = false;
+                }
                 item.manualSeq = false;
                 refreshAllCardsAndSummary();
                 showToast(`已套用上一張位置（${getWordPhotoTitle(item)}）`, '📋');
@@ -1437,10 +1534,16 @@
 
             // 獨立刪除單張照片
             card.querySelector('.delete-photo-btn').addEventListener('click', () => {
+                if (isLoadingFiles || isExporting) {
+                    showToast('正在載入或匯出中，請稍候再刪除照片。', '⏳');
+                    return;
+                }
                 const idx = photoItems.findIndex(p => p.uid === item.uid);
                 if (idx !== -1) {
                     if (item.objectUrl) URL.revokeObjectURL(item.objectUrl);
-                    item.rotatedPreviewCanvas = null;
+                    releaseRotatedPreview(item);
+                    if (item.img) item.img.src = '';
+                    item._els = null;
                     if (cardVisibilityObserver) cardVisibilityObserver.unobserve(card);
                     photoItems.splice(idx, 1);
                     unfilledFilterActiveUids.delete(item.uid);
@@ -1451,71 +1554,76 @@
             });
 
             // Tower 欄位與 +/- 按鈕
-            const towerInput = card.querySelector('.tower-input');
             towerInput.addEventListener('input', () => {
                 item.tower = towerInput.value.trim();
+                if (item._stickyApplied) item._stickyApplied.tower = false;
                 item.manualSeq = false;
                 refreshAllCardsAndSummary();
             });
             card.querySelector('.tower-dec-btn').addEventListener('click', () => {
                 item.tower = stepTowerValue(item.tower, -1);
+                if (item._stickyApplied) item._stickyApplied.tower = false;
                 item.manualSeq = false;
                 refreshAllCardsAndSummary();
             });
             card.querySelector('.tower-inc-btn').addEventListener('click', () => {
                 item.tower = stepTowerValue(item.tower, 1);
+                if (item._stickyApplied) item._stickyApplied.tower = false;
                 item.manualSeq = false;
                 refreshAllCardsAndSummary();
             });
 
             // 區快捷按鈕與自訂欄位
-            card.querySelectorAll('.zone-quick-btn').forEach(btn => {
+            item._els.zoneBtns.forEach(btn => {
                 btn.addEventListener('click', () => {
                     item.zone = btn.dataset.zone;
+                    if (item._stickyApplied) item._stickyApplied.zone = false;
                     item.manualSeq = false;
                     refreshAllCardsAndSummary();
                 });
             });
-            const zoneInput = card.querySelector('.zone-input');
             zoneInput.addEventListener('input', () => {
                 item.zone = zoneInput.value.trim().toUpperCase().replace(/區$/, '');
+                if (item._stickyApplied) item._stickyApplied.zone = false;
                 item.manualSeq = false;
                 refreshAllCardsAndSummary();
             });
 
             // 漏氣開關
-            card.querySelector('.leak-toggle-btn').addEventListener('click', () => {
+            item._els.leakBtn.addEventListener('click', () => {
                 item.leak = !item.leak;
                 refreshAllCardsAndSummary();
             });
 
             // Floor 欄位與 +/- 按鈕與 Podium / Transfer Plate 快捷鍵
-            const floorInput = card.querySelector('.floor-input');
             floorInput.addEventListener('input', () => {
                 item.floor = floorInput.value.trim();
+                if (item._stickyApplied) item._stickyApplied.floor = false;
                 item.manualSeq = false;
                 refreshAllCardsAndSummary();
             });
             card.querySelector('.floor-dec-btn').addEventListener('click', () => {
                 item.floor = stepFloorValue(item.floor, -1);
+                if (item._stickyApplied) item._stickyApplied.floor = false;
                 item.manualSeq = false;
                 refreshAllCardsAndSummary();
             });
             card.querySelector('.floor-inc-btn').addEventListener('click', () => {
                 item.floor = stepFloorValue(item.floor, 1);
+                if (item._stickyApplied) item._stickyApplied.floor = false;
                 item.manualSeq = false;
                 refreshAllCardsAndSummary();
             });
-            card.querySelectorAll('.floor-quick-btn').forEach(btn => {
+            item._els.floorBtns.forEach(btn => {
                 btn.addEventListener('click', () => {
                     item.floor = btn.dataset.floor;
+                    if (item._stickyApplied) item._stickyApplied.floor = false;
                     item.manualSeq = false;
                     refreshAllCardsAndSummary();
                 });
             });
 
             // Flat 欄位、快速按鈕與 Enter 鍵跳下一張
-            const flatInput = card.querySelector('.flat-input');
             flatInput.addEventListener('input', () => {
                 item.flat = flatInput.value.trim().toUpperCase();
                 item.manualSeq = false;
@@ -1537,7 +1645,7 @@
                 }
             });
             // Flat 快速按鈕以事件委派處理（按鈕數量可動態變更）
-            card.querySelector('.flat-quick-wrap').addEventListener('click', (e) => {
+            flatQuickWrap.addEventListener('click', (e) => {
                 const btn = e.target.closest('.flat-quick-btn');
                 if (!btn) return;
                 item.flat = btn.dataset.flat;
@@ -1546,7 +1654,6 @@
             });
 
             // 同Flat編號手動微調欄位
-            const seqInput = card.querySelector('.seq-input');
             seqInput.addEventListener('input', () => {
                 const val = seqInput.value.trim();
                 item.flatSeq = val;
@@ -1555,6 +1662,18 @@
             });
 
             return card;
+        }
+
+        // 同步單張卡片的增亮視覺與按鈕樣式（卡片與快速模式共用）
+        function syncCardBoostButton(item) {
+            const els = item?._els;
+            if (!els) return;
+            const on = !!item.contrastBoost;
+            els.zoomCanvas.classList.toggle('contrast-boost', on);
+            els.boostBtn.classList.toggle('bg-amber-400', on);
+            els.boostBtn.classList.toggle('text-slate-900', on);
+            els.boostBtn.classList.toggle('bg-slate-700', !on);
+            els.boostBtn.classList.toggle('text-slate-200', !on);
         }
 
         // ==========================================
@@ -1629,19 +1748,20 @@
             const leakUnitCount = new Set(photoItems.filter(p => p.leak && formatFlatText(p.flat)).map(getUnitKey)).size;
             const perPage = Math.max(1, parseInt(wordPhotosPerPageSelect.value, 10) || 1);
             const isSplit = splitTowerModeSelect.value === 'split';
+            const withSummary = includeSummaryCheckbox.checked;
 
             let totalWordPages = 0;
             if (isSplit) {
                 towerGroups.forEach(list => {
-                    totalWordPages += Math.ceil(list.length / perPage);
+                    totalWordPages += Math.ceil(list.length / perPage) + (withSummary ? 1 : 0);
                 });
             } else {
-                totalWordPages = Math.ceil(totalPhotos / perPage);
+                totalWordPages = Math.ceil(totalPhotos / perPage) + (withSummary ? 1 : 0);
             }
 
             const fileCountText = isSplit
-                ? `${towerGroups.size} 個檔案（依 Tower 分檔）`
-                : '1 個合併檔案';
+                ? `${towerGroups.size} 個檔案（依 Tower 分檔${withSummary ? '・含總表' : ''}）`
+                : `1 個合併檔案${withSummary ? '（含總表）' : ''}`;
 
             const unitBadges = Array.from(unitCounts.entries())
                 .map(([label, cnt]) => `<span class="inline-flex items-center gap-1 bg-white border border-slate-200 px-1.5 py-0.5 rounded text-[11px] font-medium text-slate-700">${escapeHtml(label)} <b class="text-blue-600">×${cnt}</b></span>`)
@@ -1663,33 +1783,38 @@
         function refreshAllCardsAndSummary() {
             recalculateFlatSequences();
 
+            // 快速模式遮住背景清單時，只更新快速模式面板與未填數，離開快速模式再一次同步背景卡片
+            if (typeof fastMode !== 'undefined' && fastMode.active) {
+                bgCardsDirty = true;
+                unfilledCountBadge.textContent = String(countUnfilled());
+                updateFastPanel();
+                scheduleSave();
+                return;
+            }
+
+            bgCardsDirty = false;
             let unfilledCount = 0;
 
             photoItems.forEach((item, index) => {
-                if (!formatFlatText(item.flat)) unfilledCount++;
+                const curFlat = formatFlatText(item.flat);
+                if (!curFlat) unfilledCount++;
 
-                const card = photoListContainer.querySelector(`[data-photo-uid="${item.uid}"]`);
-                if (!card) return;
+                const els = item._els;
+                if (!els || !els.card) return;
+                const card = els.card;
 
                 // 更新序號徽章
-                const idxBadge = card.querySelector('.photo-index-badge');
-                if (idxBadge) idxBadge.textContent = `#${index + 1}`;
+                if (els.idxBadge) els.idxBadge.textContent = `#${index + 1}`;
 
                 // 同步輸入框值（避免蓋掉使用者正在聚焦打字的欄位游標）
-                const towerInput = card.querySelector('.tower-input');
-                if (towerInput && document.activeElement !== towerInput) towerInput.value = item.tower;
+                if (els.towerInput && document.activeElement !== els.towerInput) els.towerInput.value = item.tower;
+                if (els.floorInput && document.activeElement !== els.floorInput) els.floorInput.value = item.floor;
+                if (els.flatInput && document.activeElement !== els.flatInput) els.flatInput.value = item.flat;
 
-                const floorInput = card.querySelector('.floor-input');
-                if (floorInput && document.activeElement !== floorInput) floorInput.value = item.floor;
-
-                const flatInput = card.querySelector('.flat-input');
-                if (flatInput && document.activeElement !== flatInput) flatInput.value = item.flat;
-
-                const zoneInputEl = card.querySelector('.zone-input');
                 const curZone = String(item.zone || '').toUpperCase();
                 const isQuickZone = QUICK_ZONES.includes(curZone);
-                if (zoneInputEl && document.activeElement !== zoneInputEl) zoneInputEl.value = isQuickZone ? '' : curZone;
-                card.querySelectorAll('.zone-quick-btn').forEach(btn => {
+                if (els.zoneInput && document.activeElement !== els.zoneInput) els.zoneInput.value = isQuickZone ? '' : curZone;
+                els.zoneBtns.forEach(btn => {
                     const active = btn.dataset.zone === curZone;
                     btn.classList.toggle('bg-teal-600', active);
                     btn.classList.toggle('text-white', active);
@@ -1700,24 +1825,23 @@
                 });
 
                 // 漏氣標記樣式
-                const leakBtn = card.querySelector('.leak-toggle-btn');
-                if (leakBtn) {
-                    leakBtn.classList.toggle('bg-red-600', !!item.leak);
-                    leakBtn.classList.toggle('text-white', !!item.leak);
-                    leakBtn.classList.toggle('border-red-600', !!item.leak);
-                    leakBtn.classList.toggle('bg-white', !item.leak);
-                    leakBtn.classList.toggle('text-red-600', !item.leak);
-                    leakBtn.classList.toggle('border-red-200', !item.leak);
+                if (els.leakBtn) {
+                    els.leakBtn.classList.toggle('bg-red-600', !!item.leak);
+                    els.leakBtn.classList.toggle('text-white', !!item.leak);
+                    els.leakBtn.classList.toggle('border-red-600', !!item.leak);
+                    els.leakBtn.classList.toggle('bg-white', !item.leak);
+                    els.leakBtn.classList.toggle('text-red-600', !item.leak);
+                    els.leakBtn.classList.toggle('border-red-200', !item.leak);
                 }
                 card.classList.toggle('ring-2', !!item.leak);
                 card.classList.toggle('ring-red-400', !!item.leak);
 
-                const seqInput = card.querySelector('.seq-input');
-                if (seqInput && document.activeElement !== seqInput) seqInput.value = item.flatSeq;
+                if (els.seqInput && document.activeElement !== els.seqInput) els.seqInput.value = item.flatSeq;
 
                 // 高亮目前選中的 Floor 快捷鍵
-                card.querySelectorAll('.floor-quick-btn').forEach(btn => {
-                    const active = btn.dataset.floor.toLowerCase() === String(item.floor || '').trim().toLowerCase();
+                const curFloorLower = String(item.floor || '').trim().toLowerCase();
+                els.floorBtns.forEach(btn => {
+                    const active = btn.dataset.floor.toLowerCase() === curFloorLower;
                     btn.classList.toggle('bg-indigo-600', active);
                     btn.classList.toggle('text-white', active);
                     btn.classList.toggle('border-indigo-600', active);
@@ -1727,8 +1851,7 @@
                 });
 
                 // 高亮目前選中的 Flat 快捷鍵
-                const curFlat = formatFlatText(item.flat);
-                card.querySelectorAll('.flat-quick-btn').forEach(btn => {
+                els.flatBtns.forEach(btn => {
                     const active = btn.dataset.flat === curFlat;
                     btn.classList.toggle('bg-blue-600', active);
                     btn.classList.toggle('text-white', active);
@@ -1739,10 +1862,8 @@
                 });
 
                 // 更新單張卡片底部的 Word 標題與 ZIP 檔名即時預覽
-                const wordPreview = card.querySelector('.word-title-preview');
-                if (wordPreview) wordPreview.textContent = getWordPhotoTitle(item);
-                const zipPreview = card.querySelector('.zip-file-preview');
-                if (zipPreview) zipPreview.textContent = getZipPhotoFilename(item);
+                if (els.wordPreview) els.wordPreview.textContent = getWordPhotoTitle(item);
+                if (els.zipPreview) els.zipPreview.textContent = getZipPhotoFilename(item);
 
                 // 「只看未填 Flat」篩選顯示控制（以按下篩選時的清單為準，避免打字填寫中途卡片消失）
                 if (showOnlyUnfilled) {
@@ -1756,7 +1877,6 @@
             unfilledCountBadge.textContent = String(unfilledCount);
             updateGlobalPreviews();
             updateExportSummary();
-            if (fastMode.active) updateFastPanel();
         }
 
         // ==========================================
@@ -1771,7 +1891,7 @@
             });
         }
 
-        // 載入原圖後產生最長邊 PREVIEW_MAX_SIDE 的 JPEG 預覽圖，釋放原圖解碼記憶體
+        // 載入原圖後產生最長邊 PREVIEW_MAX_SIDE 的 JPEG 預覽圖（同時完成白板偵測），釋放原圖解碼記憶體
         async function createPreviewImage(file) {
             const fullUrl = URL.createObjectURL(file);
             let full = null;
@@ -1781,7 +1901,8 @@
                 const fullH = full.naturalHeight || full.height;
                 const scale = Math.min(1, PREVIEW_MAX_SIDE / Math.max(fullW, fullH));
                 if (scale >= 1) {
-                    return { img: full, objectUrl: fullUrl, fullW, fullH };
+                    const det = detectWhiteboardCenter(full);
+                    return { img: full, objectUrl: fullUrl, fullW, fullH, det };
                 }
 
                 const c = document.createElement('canvas');
@@ -1792,6 +1913,7 @@
                 ctx.fillRect(0, 0, c.width, c.height);
                 ctx.imageSmoothingQuality = 'high';
                 ctx.drawImage(full, 0, 0, c.width, c.height);
+                const det = detectWhiteboardCenter(c);
                 const blob = await new Promise((resolve, reject) => {
                     c.toBlob(b => (b ? resolve(b) : reject(new Error('預覽圖產生失敗'))), 'image/jpeg', 0.9);
                 });
@@ -1803,7 +1925,7 @@
                 const previewUrl = URL.createObjectURL(blob);
                 try {
                     const img = await loadImageFromObjectUrl(previewUrl);
-                    return { img, objectUrl: previewUrl, fullW, fullH };
+                    return { img, objectUrl: previewUrl, fullW, fullH, det };
                 } catch (err) {
                     URL.revokeObjectURL(previewUrl);
                     throw err;
@@ -1815,6 +1937,10 @@
         }
 
         async function handleSelectedFiles(fileList) {
+            if (isLoadingFiles || isExporting) {
+                showToast('正在載入或匯出中，請稍候再選擇照片。', '⏳');
+                return;
+            }
             const imageFiles = Array.from(fileList || [])
                 .filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|bmp|gif)$/i.test(f.name))
                 .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
@@ -1824,74 +1950,92 @@
                 return;
             }
 
+            const existingKeys = new Set(photoItems.map(p => p.fileKey));
             let addedCount = 0;
             let restoredCount = 0;
+            let skippedDupCount = 0;
+            isLoadingFiles = true;
             setLoadProgress(true, `正在載入 ${imageFiles.length} 張照片...`, 0, imageFiles.length);
 
-            for (let i = 0; i < imageFiles.length; i++) {
-                const file = imageFiles[i];
-                try {
-                    const { img, objectUrl, fullW, fullH } = await createPreviewImage(file);
-                    const parsed = parseInfoFromFilename(file.name);
-                    const det = detectWhiteboardCenter(img);
+            try {
+                for (let i = 0; i < imageFiles.length; i++) {
+                    const file = imageFiles[i];
                     const fileKey = getFileKey(file);
+                    if (existingKeys.has(fileKey)) {
+                        skippedDupCount++;
+                        if ((i + 1) % 3 === 0 || i === imageFiles.length - 1) {
+                            setLoadProgress(true, `已處理 ${i + 1} / ${imageFiles.length} 張...`, i + 1, imageFiles.length);
+                            await sleep(0);
+                        }
+                        continue;
+                    }
+                    try {
+                        const { img, objectUrl, fullW, fullH, det } = await createPreviewImage(file);
+                        const parsed = parseInfoFromFilename(file.name);
 
-                    const item = {
-                        uid: nextPhotoUid++,
-                        file,
-                        fileKey,
-                        objectUrl,
-                        img,
-                        fullW,
-                        fullH,
-                        originalName: file.name,
-                        parsed,
-                        tower: parsed.tower,
-                        zone: parsed.zone,
-                        floor: parsed.floor,
-                        flat: parsed.flat,
-                        flatSeq: '',
-                        manualSeq: false,
-                        leak: false,
-                        rotation: 0,
-                        rotatedPreviewCanvas: null,
-                        rotatedPreviewAngle: 0,
-                        centerX: det.cx,
-                        centerY: det.cy,
-                        zoom: det.zoom,
-                        contrastBoost: false,
-                        origDrawBox: null,
-                        _visible: !cardVisibilityObserver,
-                        _dirty: true
-                    };
+                        const item = {
+                            uid: nextPhotoUid++,
+                            file,
+                            fileKey,
+                            objectUrl,
+                            img,
+                            fullW,
+                            fullH,
+                            originalName: file.name,
+                            parsed,
+                            tower: parsed.tower,
+                            zone: parsed.zone,
+                            floor: parsed.floor,
+                            flat: parsed.flat,
+                            flatSeq: '',
+                            manualSeq: false,
+                            leak: false,
+                            rotation: 0,
+                            rotatedPreviewCanvas: null,
+                            rotatedPreviewAngle: 0,
+                            centerX: det.cx,
+                            centerY: det.cy,
+                            zoom: det.zoom,
+                            contrastBoost: false,
+                            origDrawBox: null,
+                            _stickyApplied: { tower: false, floor: false, zone: false },
+                            _els: null,
+                            _visible: !cardVisibilityObserver,
+                            _dirty: true
+                        };
 
-                    if (applySavedState(item)) restoredCount++;
+                        if (applySavedState(item)) restoredCount++;
 
-                    photoItems.push(item);
-                    const card = createPhotoCard(item);
-                    photoListContainer.appendChild(card);
-                    if (cardVisibilityObserver) cardVisibilityObserver.observe(card);
-                    renderCardCanvases(item);
-                    addedCount++;
-                } catch (err) {
-                    console.warn('無法載入圖片:', file.name, err);
+                        existingKeys.add(fileKey);
+                        photoItems.push(item);
+                        const card = createPhotoCard(item);
+                        photoListContainer.appendChild(card);
+                        if (cardVisibilityObserver) cardVisibilityObserver.observe(card);
+                        renderCardCanvases(item, { skipSave: true });
+                        addedCount++;
+                    } catch (err) {
+                        console.warn('無法載入圖片:', file.name, err);
+                    }
+
+                    if ((i + 1) % 3 === 0 || i === imageFiles.length - 1) {
+                        setLoadProgress(true, `已載入 ${i + 1} / ${imageFiles.length} 張...`, i + 1, imageFiles.length);
+                        await sleep(0);
+                    }
                 }
-
-                if ((i + 1) % 3 === 0 || i === imageFiles.length - 1) {
-                    setLoadProgress(true, `已載入 ${i + 1} / ${imageFiles.length} 張...`, i + 1, imageFiles.length);
-                    await sleep(0);
-                }
+            } finally {
+                isLoadingFiles = false;
+                setLoadProgress(false);
             }
 
-            setLoadProgress(false);
             if (showOnlyUnfilled) {
                 photoItems.forEach(item => {
                     if (!formatFlatText(item.flat)) unfilledFilterActiveUids.add(item.uid);
                 });
             }
             refreshAllCardsAndSummary();
-            const restoredText = restoredCount > 0 ? `，已還原 ${restoredCount} 張的填寫進度` : '';
-            showToast(`成功載入 ${addedCount} 張照片${restoredText}！`, '📷');
+            const restoredText = restoredCount > 0 ? `，已還原 ${restoredCount} 張進度` : '';
+            const dupText = skippedDupCount > 0 ? `（略過 ${skippedDupCount} 張重複）` : '';
+            showToast(`成功載入 ${addedCount} 張照片${restoredText}${dupText}！`, '📷');
         }
 
         // ==========================================
@@ -1915,8 +2059,9 @@
             }));
         }
 
-        // 將單張照片（含旋轉角度）轉為適合 Word 或旋轉後 ZIP 的 JPEG 位元組與尺寸
-        async function renderPhotoToJpegData(item, maxSidePx = 1400, quality = 0.86) {
+        // 將單張照片（含旋轉角度）轉為適合 Word / PDF 或旋轉後 ZIP 的 JPEG 位元組與尺寸
+        async function renderPhotoToJpegData(item, maxSidePx = 1400, quality = 0.86, opts = {}) {
+            const needBytes = opts.needBytes !== false;
             const rot = ((item.rotation % 360) + 360) % 360;
 
             // 預覽圖解析度不足時，暫時重新讀取原檔（用完即釋放）
@@ -1971,9 +2116,9 @@
             canvas.width = 1;
             canvas.height = 1;
 
-            const arrayBuffer = await blob.arrayBuffer();
+            const bytes = needBytes ? new Uint8Array(await blob.arrayBuffer()) : null;
             return {
-                bytes: new Uint8Array(arrayBuffer),
+                bytes,
                 blob,
                 width: finalW,
                 height: finalH
@@ -2151,6 +2296,9 @@
                 }
             }
 
+            // 釋放中介陣列參照以利記憶體回收
+            prepared.length = 0;
+
             const doc = new Document({
                 sections: [
                     {
@@ -2178,11 +2326,16 @@
 
         async function exportWordDocuments() {
             if (photoItems.length === 0) return;
+            if (isLoadingFiles || isExporting) {
+                showToast('正在載入或匯出中，請稍候完成。', '⏳');
+                return;
+            }
             if (!window.docx || typeof window.saveAs !== 'function') {
                 showToast('Word 匯出元件尚未載入完成，請檢查網路連線後重試。', '❌');
                 return;
             }
 
+            isExporting = true;
             downloadWordBtn.disabled = true;
             downloadPdfBtn.disabled = true;
             downloadZipBtn.disabled = true;
@@ -2216,6 +2369,7 @@
                 console.error('匯出 Word 發生錯誤:', err);
                 showToast(`匯出 Word 失敗：${err.message || err}`, '❌');
             } finally {
+                isExporting = false;
                 setExportProgress(false);
                 downloadWordBtn.disabled = photoItems.length === 0;
                 downloadPdfBtn.disabled = photoItems.length === 0;
@@ -2310,6 +2464,9 @@
             const imgMaxW = cellW;
             const imgMaxH = Math.max(10, cellH - titleAreaH - imgGapTop);
 
+            const titleImgCache = new Map();
+            let titleAliasSeq = 0;
+
             for (let i = 0; i < items.length; i++) {
                 const slotIdx = i % perPage;
                 if (i > 0 && slotIdx === 0) {
@@ -2325,7 +2482,7 @@
                 const title = getWordPhotoTitle(item);
                 const imgData = await renderPhotoToJpegData(item, maxPx, 0.85);
 
-                // 1. 在照片上方繪製標題（純英數直接向量輸出，含中文則自動以高解析度畫布輸出避免亂碼）
+                // 1. 在照片上方繪製標題（純英數直接向量輸出，含中文則自動以高解析度畫布輸出並快取重用）
                 if (/^[\x20-\x7E]+$/.test(title)) {
                     pdf.setFont('helvetica', 'bold');
                     pdf.setFontSize(fontPt);
@@ -2335,7 +2492,13 @@
                         maxWidth: cellW
                     });
                 } else {
-                    const titleImg = renderTitleToPngDataUrl(title, fontPt, cellW);
+                    const cacheKey = `${title}|${fontPt}|${cellW.toFixed(1)}`;
+                    let titleImg = titleImgCache.get(cacheKey);
+                    if (!titleImg) {
+                        titleImg = renderTitleToPngDataUrl(title, fontPt, cellW);
+                        titleImg.alias = `ttl_${++titleAliasSeq}`;
+                        titleImgCache.set(cacheKey, titleImg);
+                    }
                     const drawTitleH = Math.min(titleAreaH, titleImg.heightMm);
                     const drawTitleW = (drawTitleH / titleImg.heightMm) * titleImg.widthMm;
                     pdf.addImage(
@@ -2344,7 +2507,8 @@
                         cellX + (cellW - drawTitleW) / 2,
                         cellY + (titleAreaH - drawTitleH) / 2,
                         drawTitleW,
-                        drawTitleH
+                        drawTitleH,
+                        titleImg.alias
                     );
                 }
 
@@ -2366,11 +2530,16 @@
 
         async function exportPdfDocuments() {
             if (photoItems.length === 0) return;
+            if (isLoadingFiles || isExporting) {
+                showToast('正在載入或匯出中，請稍候完成。', '⏳');
+                return;
+            }
             if (!window.jspdf || !window.jspdf.jsPDF || typeof window.saveAs !== 'function') {
                 showToast('PDF 匯出元件尚未載入完成，請檢查網路連線後重試。', '❌');
                 return;
             }
 
+            isExporting = true;
             downloadWordBtn.disabled = true;
             downloadPdfBtn.disabled = true;
             downloadZipBtn.disabled = true;
@@ -2403,6 +2572,7 @@
                 console.error('匯出 PDF 發生錯誤:', err);
                 showToast(`匯出 PDF 失敗：${err.message || err}`, '❌');
             } finally {
+                isExporting = false;
                 setExportProgress(false);
                 downloadWordBtn.disabled = photoItems.length === 0;
                 downloadPdfBtn.disabled = photoItems.length === 0;
@@ -2412,11 +2582,16 @@
 
         async function exportZipArchives() {
             if (photoItems.length === 0) return;
+            if (isLoadingFiles || isExporting) {
+                showToast('正在載入或匯出中，請稍候完成。', '⏳');
+                return;
+            }
             if (typeof window.JSZip !== 'function' || typeof window.saveAs !== 'function') {
                 showToast('ZIP 壓縮元件尚未載入完成，請檢查網路連線後重試。', '❌');
                 return;
             }
 
+            isExporting = true;
             downloadWordBtn.disabled = true;
             downloadPdfBtn.disabled = true;
             downloadZipBtn.disabled = true;
@@ -2455,8 +2630,8 @@
                             // 未旋轉直接寫入原檔，畫質 100% 無損且副檔名完全相符
                             zip.file(targetName, item.file);
                         } else {
-                            // 已旋轉則輸出轉正後高品質 JPG
-                            const rotatedData = await renderPhotoToJpegData(item, 2400, 0.92);
+                            // 已旋轉則輸出轉正後高品質 JPG（ZIP 只需 blob，省略 arrayBuffer 複製）
+                            const rotatedData = await renderPhotoToJpegData(item, 2400, 0.92, { needBytes: false });
                             zip.file(targetName, rotatedData.blob);
                         }
 
@@ -2479,6 +2654,7 @@
                 console.error('匯出 ZIP 發生錯誤:', err);
                 showToast(`打包 ZIP 失敗：${err.message || err}`, '❌');
             } finally {
+                isExporting = false;
                 setExportProgress(false);
                 downloadWordBtn.disabled = photoItems.length === 0;
                 downloadPdfBtn.disabled = photoItems.length === 0;
@@ -2501,6 +2677,10 @@
 
         // 清空全部（使用兩段式點擊確認，絕不呼叫 confirm()）
         clearAllBtn.addEventListener('click', () => {
+            if (isLoadingFiles || isExporting) {
+                showToast('正在載入或匯出中，請稍候再清空。', '⏳');
+                return;
+            }
             if (photoItems.length === 0) {
                 showToast('目前清單已經是空的。', 'ℹ️');
                 return;
@@ -2527,7 +2707,9 @@
 
             photoItems.forEach(item => {
                 if (item.objectUrl) URL.revokeObjectURL(item.objectUrl);
-                item.rotatedPreviewCanvas = null;
+                releaseRotatedPreview(item);
+                if (item.img) item.img.src = '';
+                item._els = null;
             });
             photoItems = [];
             rotatedPreviewLru = [];
@@ -2597,6 +2779,7 @@
             }
             photoItems.forEach(item => {
                 item.floor = val;
+                if (item._stickyApplied) item._stickyApplied.floor = false;
                 item.manualSeq = false;
             });
             refreshAllCardsAndSummary();
@@ -2605,12 +2788,10 @@
 
         // 批次套用 Tower 控制
         batchTowerDecBtn.addEventListener('click', () => {
-            const cur = parseInt(batchTowerInput.value, 10);
-            batchTowerInput.value = String(isNaN(cur) ? 1 : Math.max(1, cur - 1));
+            batchTowerInput.value = stepTowerValue(batchTowerInput.value, -1);
         });
         batchTowerIncBtn.addEventListener('click', () => {
-            const cur = parseInt(batchTowerInput.value, 10);
-            batchTowerInput.value = String(isNaN(cur) ? 1 : cur + 1);
+            batchTowerInput.value = stepTowerValue(batchTowerInput.value, 1);
         });
         applyBatchTowerBtn.addEventListener('click', () => {
             if (photoItems.length === 0) {
@@ -2624,6 +2805,7 @@
             }
             photoItems.forEach(item => {
                 item.tower = val;
+                if (item._stickyApplied) item._stickyApplied.tower = false;
                 item.manualSeq = false;
             });
             refreshAllCardsAndSummary();
@@ -2654,12 +2836,12 @@
             photoItems.sort(compareItemsForExport);
             const frag = document.createDocumentFragment();
             photoItems.forEach(item => {
-                const card = photoListContainer.querySelector(`[data-photo-uid="${item.uid}"]`);
+                const card = item._els?.card || photoListContainer.querySelector(`[data-photo-uid="${item.uid}"]`);
                 if (card) frag.appendChild(card);
             });
             photoListContainer.appendChild(frag);
             refreshAllCardsAndSummary();
-            showToast('已依輸出順序（Tower ➔ Floor ➔ Flat ➔ 編號）重新排列清單！', '⇅');
+            showToast('已依輸出順序（Tower ➔ Floor ➔ 區 ➔ Flat ➔ 編號）重新排列清單！', '⇅');
         });
 
         // ==========================================
@@ -2689,6 +2871,7 @@
         let savedStore = loadSavedStore();
         let saveTimer = null;
         let settingsRestored = false;
+        let savedStorePrunedOnce = false;
 
         // 依檔案識別鍵還原已填資料，回傳是否有還原
         function applySavedState(item) {
@@ -2778,7 +2961,10 @@
                 };
             });
             savedStore.settings = collectSettings();
-            pruneSavedStore(false);
+            if (!savedStorePrunedOnce || Object.keys(savedStore.photos).length > STORAGE_MAX_ENTRIES) {
+                pruneSavedStore(false);
+                savedStorePrunedOnce = true;
+            }
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(savedStore));
             } catch (err) {
@@ -2805,6 +2991,24 @@
         const FAST_ZOOM_H = 760;
         const FAST_ORIG_W = 260;
         const FAST_ORIG_H = 200;
+
+        function getFastCanvasSize() {
+            const container = fastEls.fastZoomContainer;
+            if (!container) return { w: FAST_ZOOM_W, h: FAST_ZOOM_H };
+            const rect = container.getBoundingClientRect();
+            if (!rect || rect.width < 100 || rect.height < 100) {
+                return { w: FAST_ZOOM_W, h: FAST_ZOOM_H };
+            }
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const rawW = Math.round(rect.width * dpr);
+            const rawH = Math.round(rect.height * dpr);
+            const maxDim = 2200;
+            const scale = Math.min(1, maxDim / Math.max(rawW, rawH));
+            return {
+                w: Math.max(600, Math.round(rawW * scale)),
+                h: Math.max(400, Math.round(rawH * scale))
+            };
+        }
 
         const fastMode = {
             active: false,
@@ -2850,6 +3054,10 @@
         }
 
         function openFastMode() {
+            if (isLoadingFiles || isExporting) {
+                showToast('正在載入或匯出中，請稍候再開啟快速填寫模式。', '⏳');
+                return;
+            }
             if (photoItems.length === 0) {
                 showToast('請先載入照片！', 'ℹ️');
                 return;
@@ -2869,18 +3077,24 @@
 
         function closeFastMode() {
             if (!fastMode.active) return;
+            finishActiveDrag();
             fastMode.active = false;
             fastEls.fastOverlay.classList.add('hidden');
             document.body.classList.remove('overflow-hidden');
             const item = fastMode.currentItem();
             refreshAllCardsAndSummary();
+            // 補繪在快速模式期間被標記過時且目前可視的背景卡片
+            photoItems.forEach(p => {
+                if (p._visible && p._dirty) renderCardCanvases(p, { skipSave: true });
+            });
             if (item) {
-                photoListContainer.querySelector(`[data-photo-uid="${item.uid}"]`)?.scrollIntoView({ block: 'center' });
+                const targetCard = item._els?.card || photoListContainer.querySelector(`[data-photo-uid="${item.uid}"]`);
+                targetCard?.scrollIntoView({ block: 'center' });
             }
             saveNow();
         }
 
-        // 切換到指定照片：已填的照片以其本身資料為準；未填的照片優先用檔名解析值，否則沿用上一張的 Tower / 樓層 / 區
+        // 切換到指定照片：已填的照片以其本身資料為準；未填的照片保留既有手動/批次設定值，僅針對空白或上次自動沿用的欄位帶入上一張設定
         function goToFastIndex(idx) {
             if (photoItems.length === 0) {
                 closeFastMode();
@@ -2888,11 +3102,21 @@
             }
             fastMode.index = clamp(idx, 0, photoItems.length - 1);
             const item = fastMode.currentItem();
+            if (!item._stickyApplied) item._stickyApplied = { tower: false, floor: false, zone: false };
             if (!formatFlatText(item.flat)) {
                 const parsed = item.parsed || {};
-                item.tower = parsed.tower || fastMode.sticky.tower || item.tower;
-                item.floor = parsed.floor || fastMode.sticky.floor || item.floor;
-                item.zone = parsed.zone || fastMode.sticky.zone || item.zone;
+                ['tower', 'floor', 'zone'].forEach(field => {
+                    const canAutoFill = !item[field] || item._stickyApplied[field];
+                    if (canAutoFill) {
+                        if (parsed[field]) {
+                            item[field] = parsed[field];
+                            item._stickyApplied[field] = false;
+                        } else {
+                            item[field] = fastMode.sticky[field] || '';
+                            item._stickyApplied[field] = true;
+                        }
+                    }
+                });
                 item.manualSeq = false;
             }
             updateFastSticky(item);
@@ -2922,6 +3146,7 @@
             const item = fastMode.currentItem();
             if (!item) return;
             item[field] = value;
+            if (item._stickyApplied) item._stickyApplied[field] = false;
             item.manualSeq = false;
             updateFastSticky(item);
             refreshAllCardsAndSummary();
@@ -2931,12 +3156,13 @@
             if (!fastMode.active) return;
             const item = fastMode.currentItem();
             if (!item) return;
-            const view = drawZoomView(item, fastEls.fastZoomCanvas, FAST_ZOOM_W, FAST_ZOOM_H);
+            const { w, h } = getFastCanvasSize();
+            const view = drawZoomView(item, fastEls.fastZoomCanvas, w, h);
             fastEls.fastZoomLabel.textContent = `${view.zoom.toFixed(1)}x`;
             item.fastOrigBox = drawOrigView(view, fastEls.fastOrigCanvas, FAST_ORIG_W, FAST_ORIG_H);
             fastEls.fastZoomCanvas.classList.toggle('contrast-boost', !!item.contrastBoost);
-            fastEls.fastBoostBtn.classList.toggle('bg-amber-400', !!item.contrastBoost);
-            fastEls.fastBoostBtn.classList.toggle('text-slate-900', !!item.contrastBoost);
+            toggleClasses(fastEls.fastBoostBtn, !!item.contrastBoost,
+                ['bg-amber-400', 'text-slate-900'], ['bg-slate-700', 'text-white']);
         }
 
         function toggleClasses(el, on, onCls, offCls) {
@@ -3077,8 +3303,7 @@
             const item = fastMode.currentItem();
             if (!item) return;
             item.contrastBoost = !item.contrastBoost;
-            const card = photoListContainer.querySelector(`[data-photo-uid="${item.uid}"]`);
-            card?.querySelector('.zoom-canvas')?.classList.toggle('contrast-boost', item.contrastBoost);
+            syncCardBoostButton(item);
             renderFastCanvases();
         });
 
@@ -3092,16 +3317,39 @@
         }, { passive: false });
         fastEls.fastZoomContainer.addEventListener('mousedown', (e) => {
             const item = fastMode.currentItem();
-            if (!item || e.button !== 0 || e.target === fastEls.fastOrigCanvas) return;
+            if (!item || e.button !== 0 || e.target.closest('#fastOrigWrap')) return;
             e.preventDefault();
             activeDragState = {
                 item,
                 rect: fastEls.fastZoomCanvas.getBoundingClientRect(),
                 lastX: e.clientX,
                 lastY: e.clientY,
-                cw: FAST_ZOOM_W,
-                ch: FAST_ZOOM_H
+                cw: fastEls.fastZoomCanvas.width || FAST_ZOOM_W,
+                ch: fastEls.fastZoomCanvas.height || FAST_ZOOM_H
             };
+        });
+        fastEls.fastZoomContainer.addEventListener('touchstart', (e) => {
+            const item = fastMode.currentItem();
+            if (!item || e.touches.length !== 1 || e.target.closest('#fastOrigWrap')) return;
+            activeDragState = {
+                item,
+                rect: fastEls.fastZoomCanvas.getBoundingClientRect(),
+                lastX: e.touches[0].clientX,
+                lastY: e.touches[0].clientY,
+                cw: fastEls.fastZoomCanvas.width || FAST_ZOOM_W,
+                ch: fastEls.fastZoomCanvas.height || FAST_ZOOM_H
+            };
+        }, { passive: true });
+
+        // 視窗縮放時重新配合快速模式容器解析度繪製
+        let fastResizeRaf = null;
+        window.addEventListener('resize', () => {
+            if (!fastMode.active) return;
+            if (fastResizeRaf) cancelAnimationFrame(fastResizeRaf);
+            fastResizeRaf = requestAnimationFrame(() => {
+                fastResizeRaf = null;
+                renderFastCanvases();
+            });
         });
         fastEls.fastOrigCanvas.addEventListener('click', (e) => {
             const item = fastMode.currentItem();
@@ -3135,14 +3383,22 @@
         // Flat 快速按鈕數量設定
         flatMaxSelect.addEventListener('change', () => {
             flatMaxLetter = flatMaxSelect.value;
-            photoListContainer.querySelectorAll('.flat-quick-wrap').forEach(wrap => {
-                wrap.innerHTML = buildFlatButtonsHtml();
+            const html = buildFlatButtonsHtml();
+            photoItems.forEach(item => {
+                const wrap = item._els?.flatQuickWrap;
+                if (wrap) {
+                    wrap.innerHTML = html;
+                    item._els.flatBtns = Array.from(wrap.querySelectorAll('.flat-quick-btn'));
+                }
             });
             if (fastMode.active) buildFastFlatButtons();
             refreshAllCardsAndSummary();
         });
 
-        includeSummaryCheckbox.addEventListener('change', scheduleSave);
+        includeSummaryCheckbox.addEventListener('change', () => {
+            updateExportSummary();
+            scheduleSave();
+        });
 
         // ==========================================
         // 單位總表（文字總結 + 樓層 × 區 / Flat 矩陣）
@@ -3354,7 +3610,7 @@
 
         // ---------- PDF 版總表（以畫布繪製，確保中文正常顯示） ----------
         function renderSummaryPagesForPdf(summary, towerLabel) {
-            const pxPerMm = 6; // 約 152 DPI
+            const pxPerMm = 9; // 約 229 DPI，清晰列印文字與表格線
             const pageW = 210, pageH = 297, margin = 12.7;
             const W = Math.round(pageW * pxPerMm);
             const H = Math.round(pageH * pxPerMm);
@@ -3365,7 +3621,11 @@
 
             let canvas, ctx, y;
             const newPage = () => {
-                if (canvas) pages.push(canvas.toDataURL('image/png'));
+                if (canvas) {
+                    pages.push(canvas.toDataURL('image/png'));
+                    canvas.width = 1;
+                    canvas.height = 1;
+                }
                 canvas = document.createElement('canvas');
                 canvas.width = W;
                 canvas.height = H;
@@ -3413,7 +3673,14 @@
             });
 
             summary.towers.forEach(tower => {
-                y += 3 * pxPerMm;
+                const rowH = 7 * pxPerMm;
+                const minHeaderNeed = (3 + 4 * 1.5) * pxPerMm + (tower.columns.length > 0 ? rowH * (tower.hasZones ? 3 : 2) : 0);
+                // 避免 Tower 標題留在頁底、表格跑到下一頁
+                if (y > M && y + minHeaderNeed > H - M) {
+                    newPage();
+                } else {
+                    y += 3 * pxPerMm;
+                }
                 writeLines(`${tower.towerLabel}：${tower.unitCount} 個單位，漏氣 ${tower.leakUnits.length} 個${tower.unfilled ? `（未填 Flat ${tower.unfilled} 張）` : ''}`, 4, { bold: true });
                 if (tower.columns.length === 0) {
                     writeLines('（沒有已填 Flat 的照片）', 3.4, { color: '#64748b' });
@@ -3424,7 +3691,6 @@
                 const colW = Math.min(16 * pxPerMm, (usableW - floorColW) / tower.columns.length);
                 const tableW = floorColW + colW * tower.columns.length;
                 const x0 = M + (usableW - tableW) / 2;
-                const rowH = 7 * pxPerMm;
                 const fontPx = Math.min(3.4 * pxPerMm, colW * 0.42);
 
                 const drawCell = (x, cy, w, text, opts = {}) => {
